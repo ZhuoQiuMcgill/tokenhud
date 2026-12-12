@@ -8,6 +8,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-12
+
 ### Added
 
 - **Antigravity (`agy`) accounts: usage and limits.** tokenhud finds `agy`'s data directory
