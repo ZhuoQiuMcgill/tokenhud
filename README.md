@@ -572,8 +572,8 @@ Costs are API-equivalent: what the tokens would cost at the providers' published
 prices, not what your subscription costs. Each request is priced by its model, its date
 (prices that changed apply from the day they changed), its tier (Claude fast mode, Codex
 priority), long context, and cache reads and writes. A model is priced at its maker's API
-price whichever tool ran it: Gemini, Claude and GPT models used through Antigravity
-included. The bundled table and where every price
+price whichever tool ran it, so what Antigravity runs is priced like the rest; a model id the
+table doesn't know shows as `unpriced`. The bundled table and where every price
 comes from are in [src/pricing](src/pricing) (`pricing.json`, `SOURCES.md`).
 
 - A model with no price is counted but not priced. Its cost shows as `unpriced`, totals that
