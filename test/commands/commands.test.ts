@@ -32,6 +32,7 @@ import { openStore } from "../../src/store/store.ts";
 import expectedLedger from "../fixtures/store/cc-usage-ledger.expected.json";
 import { guard } from "../guard.ts";
 import { claudeLine } from "../ingest/helpers.ts";
+import { writeConversation } from "../sources/agy-helpers.ts";
 import { cleanup, tempDir } from "../store/helpers.ts";
 
 guard();
@@ -738,6 +739,45 @@ describe("doctor: backups, recovery and sources", () => {
     }
     expect(out).toMatch(/backup {8}\d{4}-\d\d-\d\d \d\d:\d\d, 0(\.\d)? h ago/);
     onlyConfigPaths(env, out);
+  });
+
+  test("an agy data dir: a polled root, its usage priced and answering --provider agy", () => {
+    const env = home();
+    const conversations = join(env.home, ".gemini", "antigravity-cli", "conversations");
+    mkdirSync(conversations, { recursive: true });
+    writeConversation(join(conversations, "00000000-0000-4000-8000-000000000001.db"), [
+      {
+        idx: 0,
+        responseId: "fake-response-0",
+        model: "gemini-4-neon",
+        inp: 1_000_000,
+        outp: 200_000,
+        cr: 2_000_000,
+        steps: [Date.parse("2026-12-10T22:02:16Z")],
+      },
+    ]);
+    const before = hashes(conversations);
+    const usage = json<JsonUsageDocument>(env, "usage", "--refresh", "--provider", "agy");
+    expect(usage.totals.records).toBe(1);
+    expect(usage.totals.tokens).toMatchObject({
+      input: 1_000_000,
+      output: 200_000,
+      cache_read: 2_000_000,
+      cache_write: 0,
+    });
+    // $3 and $15 per million, cached input $0.15: 3 + 3 + 0.30.
+    expect(usage.totals.cost_usd).toBeCloseTo(6.3, 6);
+    expect(json<JsonUsageDocument>(env, "usage", "--provider", "claude").totals.records).toBe(0);
+    // The pass left agy's directory as it was.
+    expect(hashes(conversations)).toEqual(before);
+    const report = JSON.parse(run(env, "doctor", "--json").stdout);
+    const roots = report.sources.roots as Array<Record<string, unknown>>;
+    expect(roots.map((r) => [r.label, r.provider, r.found_by, r.mode, r.transcripts])).toEqual([
+      ["personal", "claude", "auto", "watched", 0],
+      ["codex", "codex", "auto", "watched", 0],
+      ["agy", "agy", "auto", "polled", 1],
+    ]);
+    expect(run(env, "doctor").stdout).toContain("agy           agy · polled · 1 transcripts");
   });
 
   test("lists the roots that share one subscription account, how each formed, and pairs kept apart", () => {
