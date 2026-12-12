@@ -51,7 +51,7 @@ import { Zone } from "../query/tz.ts";
 import { type ReleaseTarget, runnablePackages, targetById } from "../release.ts";
 import {
   discoverClaudeRoots,
-  discoverCodexRoots,
+  discoverRoots,
   isWsl,
   onWindowsDrive,
   type RootSource,
@@ -162,7 +162,8 @@ export interface DoctorReport {
    */
   /**
    * Every discovered transcript root (each is one account) and how tokenhud follows it:
-   * watched (fs.watch), polled (a Windows drive seen from WSL) or off (disabled); how many
+   * watched (fs.watch), polled (a Windows drive seen from WSL, and every agy data dir, whose
+   * SQLite conversations change through their logs) or off (disabled); how many
    * of its transcripts the cursor cache tracks, and when an ingest pass last covered it.
    */
   sources: {
@@ -350,8 +351,7 @@ function sourcesSection(
   zone: Zone,
 ): DoctorReport["sources"] {
   const discover = { home, env };
-  const claude = discoverClaudeRoots(config, discover);
-  const roots = [...claude, ...discoverCodexRoots(config, discover, claude)];
+  const roots = discoverRoots(config, discover);
   const cache = cachePath(env, home);
   const summary = readCacheSummary(
     cache,
@@ -368,7 +368,11 @@ function sourcesSection(
         found_by: r.source,
         enabled: r.enabled,
         history_only: r.historyOnly,
-        mode: !r.enabled ? "off" : wsl && onWindowsDrive(r) ? "polled" : "watched",
+        mode: !r.enabled
+          ? "off"
+          : r.provider === "agy" || (wsl && onWindowsDrive(r))
+            ? "polled"
+            : "watched",
         transcripts: summary?.cursors.get(r.identity) ?? null,
         last_ingest: last === undefined ? null : zone.iso(last),
       };
@@ -387,8 +391,7 @@ function sharedSection(
   zone: Zone,
 ): Pick<DoctorReport, "shared_accounts" | "kept_apart"> {
   const discover = { home, env };
-  const claude = discoverClaudeRoots(config, discover);
-  const roots = [...claude, ...discoverCodexRoots(config, discover, claude)];
+  const roots = discoverRoots(config, discover);
   const groups = new Limits({
     limitsPath: limitsPath(env, home),
     roots: () => roots,
@@ -965,7 +968,8 @@ export function renderDoctor(r: DoctorReport, home: string = homedir()): string 
     if (root.history_only) parts.push("history only");
     if (root.mode === "off") parts.push("disabled");
     else {
-      parts.push(root.mode === "polled" ? "polled (Windows side)" : "watched");
+      const native = root.provider === "agy" && root.found_by !== "wsl";
+      parts.push(root.mode === "watched" ? "watched" : native ? "polled" : "polled (Windows side)");
       parts.push(root.transcripts === null ? "not read yet" : `${n(root.transcripts)} transcripts`);
       parts.push(
         root.last_ingest === null ? "never ingested" : `last ingest ${when(root.last_ingest)}`,

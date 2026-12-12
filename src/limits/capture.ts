@@ -1,4 +1,5 @@
 import { timestampMs } from "../sources/timestamp.ts";
+import { agyAccountWide } from "./scope.ts";
 
 /**
  * Normalised limit captures, ported from cc-usage's `limits_fetch.py` and `ratelimits.py`.
@@ -19,13 +20,13 @@ export interface Bucket {
 }
 
 /** Where a capture came from, for reporting only (cc-usage's files have no such field). */
-export type CaptureVia = "api" | "rpc" | "rollout" | "cc-usage";
+export type CaptureVia = "api" | "rpc" | "rollout" | "cc-usage" | "cli";
 
 export interface Capture {
   /** Epoch seconds. */
   captured_at: number;
   /** The provider, as cc-usage spells it. */
-  source: "claude" | "codex";
+  source: "claude" | "codex" | "agy";
   via?: CaptureVia;
   /** Window kind -> bucket, in the provider's order. */
   rate_limits: Record<string, Bucket>;
@@ -46,9 +47,17 @@ export class CodexAppServerUnavailable extends LimitFetchError {
 }
 
 /**
+ * The local `agy` CLI cannot report usage at all: missing, or unable to start. Latched
+ * like `CodexAppServerUnavailable`.
+ */
+export class AgyUnavailable extends LimitFetchError {
+  override name = "AgyUnavailable";
+}
+
+/**
  * The account is not signed in on this machine. Claude: no credential file, no OAuth login
  * in it, or a sign-in the official client could not refresh. Codex: the app-server's
- * request was refused as unauthorised. Such an account is history-only (ARCHITECTURE.md
+ * request was refused as unauthorised. agy: `agy usage` said so. Such an account is history-only (ARCHITECTURE.md
  * §4) and is checked again only daily or when its credential file changes.
  */
 export class SignedOut extends LimitFetchError {
@@ -243,10 +252,73 @@ export function normalizeCodexLimits(data: unknown, now: number = Date.now() / 1
   return capture("codex", "rpc", buckets, now);
 }
 
+/** Minutes of an agy window as `agy usage` names it: "5h", "weekly", or `<n><m|h|d|w>`. */
+function agyWindowMinutes(window: unknown): number | null {
+  if (window === "weekly") return 10_080;
+  const m = typeof window === "string" ? /^(\d+)([mhdw])$/.exec(window) : null;
+  if (m === null) return null;
+  return Number(m[1]) * { m: 1, h: 60, d: 1_440, w: 10_080 }[m[2] as "m"];
+}
+
+/**
+ * `agy usage --json`'s result. agy groups its models, and each group has its own 5-hour and
+ * weekly window: today "Gemini Models" and "Claude and GPT models". Every window becomes a
+ * bucket keyed by agy's own id (`gemini-5h`, `3p-weekly`). The Gemini group's are the
+ * account's windows ("5-HOUR", "WEEKLY"); another group's carry its name ("CLAUDE/GPT
+ * WEEKLY") and read as limited to its models (src/limits/scope.ts).
+ *
+ * agy reports what is left, so used = 1 - `remaining_fraction`. A window nobody has drawn
+ * on has no `reset_time`: it has not started, and is kept at 0 % with `resets_at` 0, which
+ * every reader takes for a window that has reset. A window in use without a reset time
+ * (agy has not been seen to send one) gets the latest reset it could have, its whole
+ * length from now.
+ */
+export function normalizeAgyLimits(data: unknown, now: number = Date.now() / 1000): Capture {
+  const command = isRecord(data) ? data.command : undefined;
+  const result = isRecord(command) ? command.data : undefined;
+  const groups = isRecord(result) ? result.groups : undefined;
+  if (!Array.isArray(groups)) throw new LimitFetchError("agy returned an invalid usage response");
+  const buckets: Record<string, Bucket> = {};
+  groups.forEach((group: unknown, g) => {
+    if (!isRecord(group) || !Array.isArray(group.buckets)) return;
+    const name = typeof group.name === "string" ? group.name : "";
+    const scope = name
+      .replace(/\s+models$/i, "")
+      .replace(/\s+and\s+/gi, "/")
+      .trim();
+    group.buckets.forEach((item: unknown, b) => {
+      if (!isRecord(item) || !isNumber(item.remaining_fraction)) return;
+      const minutes = agyWindowMinutes(item.window);
+      const used = Math.max(0, (1 - item.remaining_fraction) * 100);
+      let resetsAt = epochSeconds(item.reset_time);
+      if (resetsAt === null) {
+        if (used > 0 && minutes === null) return;
+        resetsAt = used > 0 ? now + (minutes as number) * 60 : 0;
+      }
+      const id = typeof item.id === "string" && item.id !== "" ? item.id : `group${g}_${b}`;
+      const key = id in buckets ? `${id}_${g}_${b}` : id;
+      const duration = labelForMinutes(minutes, typeof item.window === "string" ? item.window : id);
+      buckets[key] = {
+        label: (agyAccountWide(key) || scope === ""
+          ? duration
+          : `${scope} ${duration}`
+        ).toUpperCase(),
+        used_percentage: used,
+        resets_at: resetsAt,
+        window_minutes: minutes,
+      };
+    });
+  });
+  if (Object.keys(buckets).length === 0) {
+    throw new LimitFetchError("agy returned no usable usage limits");
+  }
+  return capture("agy", "cli", buckets, now);
+}
+
 /** A capture read back from a file someone else wrote: only well-formed parts survive. */
 export function parseCapture(value: unknown): Capture | null {
   if (!isRecord(value) || !isNumber(value.captured_at) || !isRecord(value.rate_limits)) return null;
-  if (value.source !== "claude" && value.source !== "codex") return null;
+  if (value.source !== "claude" && value.source !== "codex" && value.source !== "agy") return null;
   const buckets: Record<string, Bucket> = {};
   for (const [key, raw] of Object.entries(value.rate_limits)) {
     if (!isRecord(raw) || !isNumber(raw.used_percentage) || !isNumber(raw.resets_at)) continue;
@@ -261,6 +333,8 @@ export function parseCapture(value: unknown): Capture | null {
     rate_limits: buckets,
   };
   const via = value.via;
-  if (via === "api" || via === "rpc" || via === "rollout" || via === "cc-usage") out.via = via;
+  if (via === "api" || via === "rpc" || via === "rollout" || via === "cc-usage" || via === "cli") {
+    out.via = via;
+  }
   return out;
 }

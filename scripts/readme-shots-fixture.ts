@@ -39,7 +39,7 @@ const HISTORY_DAYS = 200;
 /** The made-up home every root sits under; shown as `~`. */
 const HOME = "/home/someone";
 
-type Provider = "claude" | "codex";
+type Provider = "claude" | "codex" | "agy";
 
 interface Account {
   readonly provider: Provider;

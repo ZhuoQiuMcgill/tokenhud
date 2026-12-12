@@ -1,9 +1,9 @@
-// The test guard (T15): no test may run the real `claude` or `codex` (one did, against the
-// real home), and the guard must hold whatever directory `bun test` is run from.
+// The test guard (T15): no test may run the real `claude`, `codex` or `agy` (one did,
+// against the real home), and the guard must hold whatever directory `bun test` is run from.
 //
 // Every test file imports this module and calls `guard()` at its top; test/lint.test.ts
 // fails a file that doesn't. Importing it installs the guard once per thread:
-// - stub `claude` and `codex` executables (`.cmd` files on Windows) in a new temp dir, first
+// - stub `claude`, `codex` and `agy` executables (`.cmd` files on Windows) in a new temp dir, first
 //   on PATH. A stub writes "real <name> spawned from a test" to stderr, records its name in
 //   the dir's log and exits 97;
 // - TOKENHUD_TEST=1 and TOKENHUD_TEST_STUBS, which turn on the product's refusal
@@ -22,7 +22,7 @@ import { TEST_SPAWN_LOG } from "../src/limits/clients.ts";
 import { removeTempDir } from "./temp.ts";
 
 /** The provider clients tokenhud runs. */
-const CLIENTS = ["claude", "codex"] as const;
+const CLIENTS = ["claude", "codex", "agy"] as const;
 
 const windows = process.platform === "win32";
 

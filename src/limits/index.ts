@@ -127,7 +127,10 @@ export interface AccountLimits {
   windows: LimitWindow[];
   /** When the windows were captured; null when there are none. */
   as_of: number | null;
-  /** Where they came from: the Claude API, the Codex app-server, a rollout, or cc-usage's cache. */
+  /**
+   * Where they came from: the Claude API, the Codex app-server, a rollout, agy's own
+   * `usage` command, or cc-usage's cache.
+   */
   source: CaptureVia | null;
   /** The last fetch error, when the windows are older than it; never holds a credential. */
   error: string | null;

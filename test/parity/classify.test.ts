@@ -235,8 +235,9 @@ describe("the parity gate", () => {
     const models = { ...bundledPricing().models };
     const sol = models["gpt-5.6-sol"] as { periods: { from: string | null; card: object }[] };
     models["gpt-5.6-sol"] = {
-      periods: sol.periods.map((p, i) =>
-        i === sol.periods.length - 1 ? { ...p, card: { ...p.card, input: 4.5 } } : p,
+      // The card of 2026-08-21, the one the ledger's dated row is priced by.
+      periods: sol.periods.map((p) =>
+        p.from === "2026-08-21T07:00:00Z" ? { ...p, card: { ...p.card, input: 4.5 } } : p,
       ),
     } as ModelPricing;
     const v = judge(inputs({ models }));

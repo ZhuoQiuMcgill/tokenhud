@@ -74,7 +74,7 @@ export interface ToolsDeps {
   /** The zone times are shown in. */
   zone: Zone;
   now: () => number;
-  /** Every discovered root of both providers. */
+  /** Every discovered root of every provider. */
   roots: () => readonly Root[];
   /** The store as it is (read-only); throws a `StoreError` when it cannot be read. */
   store: () => StoreHandle;
@@ -624,9 +624,10 @@ export class Tools {
         "this account is not signed in on this machine: its limits are not refreshed here, so the alert may never fire",
       );
     }
-    if (scope === "persistent" && root.provider === "codex") {
+    if (scope === "persistent" && root.provider !== "claude") {
+      const kind = root.provider === "codex" ? "a Codex" : "an Antigravity";
       warnings.push(
-        "only Claude Code sessions run the tokenhud hook, so a persistent alert on a Codex account is never told: use scope session",
+        `only Claude Code sessions run the tokenhud hook, so a persistent alert on ${kind} account is never told: use scope session`,
       );
     }
     const zone = this.#d.zone;

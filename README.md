@@ -1,7 +1,7 @@
 # tokenhud
 
 tokenhud is a terminal dashboard for your coding-agent usage. It reads the transcripts that
-Claude Code and Codex write on your machine and shows, for every account, how close you are
+Claude Code, Codex and Antigravity's `agy` write on your machine and shows, for every account, how close you are
 to your subscription limits, what your usage would cost at API prices, and where it went:
 by day, by model and by account. It keeps that history after the transcripts are deleted.
 It also runs an MCP server, so a Claude Code agent can check its own account's limits and
@@ -127,7 +127,8 @@ notarized. Clear the flag with `xattr -d com.apple.quarantine tokenhud-darwin-ar
 
 ## First run
 
-Run `tokenhud`. It finds your Claude Code and Codex accounts (see [Accounts](#accounts)),
+Run `tokenhud`. It finds your Claude Code, Codex and Antigravity accounts (see
+[Accounts](#accounts)),
 and on its first start:
 
 - if you used cc-usage, it imports cc-usage's usage history and settings
@@ -251,11 +252,11 @@ How close each account is to its limits, and what your usage is costing right no
 ![The Overview with seven numbered boxes: header, limits cards, MCP agents, spend, activity chart, top models, limit events](docs-public/images/overview.png)
 
 1. 🟥 **Header.** The four views, the one you are on highlighted. On the right, the account scope: `all accounts`, or the one account that every number in every view is narrowed to. Then the status dot. `● live · 5s` (teal): this tokenhud reads new transcript lines as Claude Code and Codex write them, and refreshes its clock-driven numbers every 5 seconds (the refresh interval setting). `● stale` (amber): it isn't reading transcripts itself, because another tokenhud is (this one shows what that one stores), or it is still starting, or reading failed. `● error` (red): the numbers have stopped updating while tokenhud restarts the part that computes them.
-2. 🟧 **Limits.** A card per account, Claude Code and Codex alike: its 5-hour and weekly subscription limits, and what its current spending means for them. The note on the right is a reminder of the two paces, `pace (30m)` over the last 30 minutes and `avg` over the week so far, that `<2h` means within 2 hours, and that every countdown and time on a card is an estimate. [Reading a limits card](#reading-a-limits-card) explains each reading.
+2. 🟧 **Limits.** A card per account, Claude Code, Codex and Antigravity alike: its 5-hour and weekly subscription limits, and what its current spending means for them. The note on the right is a reminder of the two paces, `pace (30m)` over the last 30 minutes and `avg` over the week so far, that `<2h` means within 2 hours, and that every countdown and time on a card is an estimate. [Reading a limits card](#reading-a-limits-card) explains each reading.
 3. 🟨 **Agents.** Shown while tokenhud's MCP server runs for a Claude Code session (see [Use with Claude Code](#use-with-claude-code)). One line per agent session that called a tool in the last 10 minutes: its project (the name of the directory the session runs in, never its path; `claude session` when the server doesn't say), the account the call was about, the tool, and how long ago. A narrow card leaves out the account, then the project. With no recent calls, it says how many servers are running.
 4. 🟩 **Spend.** What your usage would cost at the providers' API prices (not what your subscription costs), and its tokens: input, output, cache reads and cache writes together. `1h` and `5h` are the last 60 minutes and the last 5 hours (shown on screens 120 columns wide or more). `today`, `this week` and `this month` start at local midnight, on Monday and on the 1st. `all-time` is everything tokenhud has stored, including usage whose transcripts are gone. For `*` and `≈`, see [Glyphs and colours](#glyphs-and-colours).
 5. 🟦 **Activity.** Cost over the last 24 hours, one bar per time slot. The tabs on the right switch the chart and the top models beside it to the last 5 hours or 7 days (`a`/`d`; the one shown is in brackets), and `t` switches both to tokens. The title gives the slot's length, which grows until the chart fits the width: 30 minutes here. On the left, the tallest slot's cost, half of it, and zero; below, hours back from now.
-6. 🟪 **Top models.** The five models with the most cost in the chart's window, its tab in the title (`TOP MODELS · 24h`): the cost, the tokens, the share of the window's cost, and a bar of that share. `a`/`d` switch the window with the chart's, and `t` ranks by tokens, with the cost beside them. A fast or priority tier gets its own row, marked `(fast)`. A model with no published price shows `unpriced`, its tokens, no share, and comes last. Under the list, when a row is free, `more windows: 3 Models`: the Models view (`3`) has today, this week, this month and more. Then the chart's tallest slot and when it started.
+6. 🟪 **Top models.** The five models with the most cost in the chart's window, its tab in the title (`TOP MODELS · 24h`). Under a header, each model's `input`, `output` and `cache` tokens (cache reads and writes), as the Models view has them; then its cost, the share of the window's cost, and a bar of that share. On a screen of about 135 columns or more, each count has the `$/M` it is billed at beside it. The chart gives up columns to make room, down to a plot 48 columns wide; with less room than that the bar goes first, then the rates, and last the table is the cost, the tokens added up, the share and the bar. `a`/`d` switch the window with the chart's, and `t` ranks by tokens, with the cost beside them. A fast or priority tier gets its own row, marked `(fast)`. A model with no published price shows `unpriced`, no rates and no share, and comes last. Under the list, when a row is free, a pointer to the Models view (`3`), which has today, this week, this month and more. Then the chart's tallest slot and when it started.
 7. 🟫 **Limit events.** Limits hit in the last 7 days: day and time, account, and what happened. `5-hour limit reached` (red) is a window that reached 100 %; `weekly passed 80%` (amber) is a weekly window crossing 80 %. After a reached limit, `resumed 16:05` is when tokenhud first saw the window usable again after its reset; `resets` and a time, when a window that is still full will reset; `—`, that no fetch has seen it since. Limits reached come first, newest first, then the 80 % marks. Up to 8 lines; the rest are counted on the last one.
 <!-- /shots:overview -->
 
@@ -264,8 +265,8 @@ How close each account is to its limits, and what your usage is costing right no
 <!-- shots:overview-card -->
 ![Close-up of four limits cards, with the account, meters, percentages and countdowns, pace, verdict, stale age and a not-signed-in account boxed and numbered](docs-public/images/overview-card.png)
 
-1. 🟥 **Account.** The account's label and its provider, `claude` or `codex`. The label comes from the account's config directory (`~/.claude-work` is `work`) unless you renamed it.
-2. 🟧 **Meters.** The `5h` row is the 5-hour window, the `week` row the weekly one. Each bar is how much of that limit is used: blue below 50 %, amber from 50 %, red-orange from 80 %. A model's own weekly limit, such as Fable's, gets a row of its own under them (`fable`); it binds that model only, so the pace and its verdict leave it out.
+1. 🟥 **Account.** The account's label and its provider, `claude`, `codex` or `agy` (Antigravity). The label comes from the account's config directory (`~/.claude-work` is `work`) unless you renamed it.
+2. 🟧 **Meters.** The `5h` row is the 5-hour window, the `week` row the weekly one. Each bar is how much of that limit is used: blue below 50 %, amber from 50 %, red-orange from 80 %. A model's own weekly limit, such as Fable's, gets a row of its own under them (`fable`); it binds that model only, so the pace and its verdict leave it out. Antigravity has two pairs of limits: `5h` and `week` are its Gemini models', and two rows under them, named `claude` with `5h` or `wk`, are those of the Claude and GPT models it runs, which bind only them.
 3. 🟨 **Used, and time to reset.** `84%` is the share of the 5-hour limit used, as the provider reported it the last time tokenhud fetched the limits; `1h52m` is the time left until that window resets. On the weekly row, `41%` used and `5d21h` (5 days 21 hours) to go. Once a window has reset, the card reads 0 % and `—` until the next fetch.
 4. 🟩 **Pace.** The spend pace the verdict comes from, at API prices, as dollars per hour (tokens per hour with costs hidden). `pace` with `(30m)` is what the account spent in the last 30 minutes: `$6.8/h` here, and `$0/h` for nothing in that time. `avg` with `this week` is a weekly window's average since it began, idle time and nights included: the pace a weekly verdict comes from. Where a card is narrow, `(30m)` or `this week` goes first, then the word; the number stays.
 5. 🟦 **Verdict.** What that pace means for the two windows: an estimate (see [How the projection works](#how-the-projection-works)). The first of these that applies: `at 100% until …`, a window is full now, until the last full one resets; `100% in <45m`, how soon the 5-hour window fills at its pace, rounded up to the next of 5, 10, 15, 20, 30 or 45 minutes, or 1, 1.5, 2, 3, 4, 6, 8, 12, 18 or 24 hours, so it never says later than it is (just `now` under a minute), and where the card has room, when (`… (12:13)`, with the day when it isn't today); `100% <18h`, the same for the weekly window at its average, past a day in days with a `~`, and its time only to a part of the day (`… (~tonight)`, or tomorrow morning, Sunday evening and so on; never to the minute, which a week's average can't tell). A narrow card drops a weekly average's `this week` first, then the time, then the `in`, then the pace's basis. `wk ~94%` (`week ends ~…` on a wider card), the weekly window is on course to end its week at 80 % or more; `idle`, nothing spent in 30 minutes, or `idle · week N%` when a window is at 80 % or more all the same; `safe` (`safe until …` on a wider card), both windows last until they reset; `no estimate yet`, too little spending in a window to tell. Red means a window is or will be full, amber a high week.
@@ -388,16 +389,18 @@ two lines each; a number is never cut short.
 
 ## Accounts
 
-An account is one Claude Code or Codex config directory. tokenhud finds:
+An account is one Claude Code or Codex config directory, or Antigravity's data directory.
+tokenhud finds:
 
 - **Claude Code:** `~/.claude`, `$CLAUDE_CONFIG_DIR`, and every `~/.claude-*` directory
   (`~/.claude-work` is labelled `work`);
 - **Codex:** `~/.codex` and `$CODEX_HOME`;
+- **Antigravity (`agy`):** `~/.gemini/antigravity-cli`, once `agy` has made it;
 - **under WSL**, the same directories on the Windows side (`/mnt/c/Users/*/.claude*`,
-  `/mnt/c/Users/*/.codex*`), labelled with a `-win` suffix. `TOKENHUD_WSL_USERS=` (empty)
-  skips them.
+  `/mnt/c/Users/*/.codex*`, `/mnt/c/Users/*/.gemini/antigravity-cli`), labelled with a
+  `-win` suffix. `TOKENHUD_WSL_USERS=` (empty) skips them.
 
-Directories elsewhere go in `config.json` as `claude_roots` or `codex_roots`, for example
+Directories elsewhere go in `config.json` as `claude_roots`, `codex_roots` or `agy_roots`, for example
 `"claude_roots": [{"path": "/srv/claude-ci", "label": "ci"}]`. In the Accounts view, or in
 settings under Accounts, `enter` opens an account's menu: turn it off, rename it, or mark it
 history only. `c` narrows every view to one account.
@@ -406,6 +409,17 @@ history only. `c` narrows every view to one account.
 runs on another computer, say) keeps all of its history. Its card says "not signed in
 here" instead of showing an error, and tokenhud checks its limits only once a day, or never
 once you mark it history only (in its menu).
+
+**Antigravity.** Usage comes from the conversations `agy` keeps in its data directory: per
+request, the model and its input, output and cached tokens. `agy` does not publish that
+format; tokenhud reads what version 1.5 writes, and a conversation it cannot read is
+skipped, with an error in `logs/tokenhud.log`. Limits come from `agy usage --json`, which tokenhud runs
+every 15 minutes: Antigravity has one 5-hour and one weekly limit for its Gemini models, the
+card's `5h` and `week`, and another pair for the Claude and GPT models it runs, the rows
+`claude 5h` and `claude wk`. A limit that has not been drawn on shows 0 % and no reset time.
+`agy` signs in once per OS user, so only the data directory tokenhud found by itself is asked
+for limits; under WSL, a Windows user's is asked through the Windows `agy.exe`. One declared
+in `agy_roots` shows its usage only.
 
 **Several directories on one subscription account.** Two config dirs signed in to the same
 Claude (or ChatGPT) account share one set of limits: under WSL, `~/.claude` and the
@@ -557,7 +571,9 @@ schema-1 contract.
 Costs are API-equivalent: what the tokens would cost at the providers' published API
 prices, not what your subscription costs. Each request is priced by its model, its date
 (prices that changed apply from the day they changed), its tier (Claude fast mode, Codex
-priority), long context, and cache reads and writes. The bundled table and where every price
+priority), long context, and cache reads and writes. A model is priced at its maker's API
+price whichever tool ran it, so what Antigravity runs is priced like the rest; a model id the
+table doesn't know shows as `unpriced`. The bundled table and where every price
 comes from are in [src/pricing](src/pricing) (`pricing.json`, `SOURCES.md`).
 
 - A model with no price is counted but not priced. Its cost shows as `unpriced`, totals that
@@ -597,14 +613,18 @@ a warning in `tokenhud doctor`.
 ## Data and privacy
 
 - **Provider data is read-only.** tokenhud reads the transcripts under Claude Code's and
-  Codex's config directories, and never writes, moves or deletes anything there.
+  Codex's config directories and Antigravity's data directory, and never writes, moves or
+  deletes anything there. Antigravity's conversations are SQLite files that `agy` may have
+  open: tokenhud copies one to the system temp directory, reads the copy and deletes it.
 - **It stores token counts, not content:** per request, its time, model, token counts and
   account. No prompts, responses or file contents. (`cache.db` remembers which transcript
   files it has read, by path, so it can pick up where it left off.)
 - **Credentials stay in memory.** To show a Claude account's limits, tokenhud reads that
   account's OAuth token from its credentials file and calls Anthropic's usage endpoint; when
   the token has expired, it lets the `claude` command refresh it. For Codex it asks the
-  installed `codex` app server. Tokens are never logged, cached or sent anywhere else.
+  installed `codex` app server, and for Antigravity it runs `agy usage --json`, which uses
+  the sign-in `agy` keeps in the OS keyring; tokenhud never reads that. Tokens are never
+  logged, cached or sent anywhere else.
 - **Network:** the limit requests above, and GitHub's list of tokenhud releases: when you
   run `tokenhud update`, and at most once a day while the TUI runs, to show when a newer
   release is out (settings, "Check for updates", turns that off). No telemetry; prices are
@@ -709,7 +729,7 @@ src/cli.ts         entry point: parses arguments and dispatches commands
 src/commands/      one module per subcommand: json, mcp, doctor, import-cc-usage, update
 src/tui/           the interactive views, --once, settings
 src/ingest/        reading transcripts into the store, live
-src/sources/       the Claude Code and Codex transcript parsers, and account discovery
+src/sources/       the Claude Code, Codex and Antigravity transcript parsers, and account discovery
 src/limits/        subscription limits, pace and limit events
 src/mcp/           the MCP server: account detection, the tools, waiting for a reset
 src/query/         the query layer: periods, totals and groupings, priced to the cent

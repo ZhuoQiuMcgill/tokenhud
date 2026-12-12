@@ -312,7 +312,7 @@ const SHOTS: readonly Shot[] = [
         section: "limits",
         locate: (s) => tight(s, "limits"),
         name: "Limits",
-        text: "A card per account, Claude Code and Codex alike: its 5-hour and weekly subscription limits, and what its current spending means for them. The note on the right is a reminder of the two paces, `pace (30m)` over the last 30 minutes and `avg` over the week so far, that `<2h` means within 2 hours, and that every countdown and time on a card is an estimate. [Reading a limits card](#reading-a-limits-card) explains each reading.",
+        text: "A card per account, Claude Code, Codex and Antigravity alike: its 5-hour and weekly subscription limits, and what its current spending means for them. The note on the right is a reminder of the two paces, `pace (30m)` over the last 30 minutes and `avg` over the week so far, that `<2h` means within 2 hours, and that every countdown and time on a card is an estimate. [Reading a limits card](#reading-a-limits-card) explains each reading.",
       },
       {
         section: "limits",
@@ -344,7 +344,7 @@ const SHOTS: readonly Shot[] = [
             : s.tight(Screen.cols(s.section("activity"), split - 1, WIDTH));
         },
         name: "Top models",
-        text: "The five models with the most cost in the chart's window, its tab in the title (`TOP MODELS · 24h`): the cost, the tokens, the share of the window's cost, and a bar of that share. `a`/`d` switch the window with the chart's, and `t` ranks by tokens, with the cost beside them. A fast or priority tier gets its own row, marked `(fast)`. A model with no published price shows `unpriced`, its tokens, no share, and comes last. Under the list, when a row is free, `more windows: 3 Models`: the Models view (`3`) has today, this week, this month and more. Then the chart's tallest slot and when it started.",
+        text: "The five models with the most cost in the chart's window, its tab in the title (`TOP MODELS · 24h`). Under a header, each model's `input`, `output` and `cache` tokens (cache reads and writes), as the Models view has them; then its cost, the share of the window's cost, and a bar of that share. On a screen of about 135 columns or more, each count has the `$/M` it is billed at beside it. The chart gives up columns to make room, down to a plot 48 columns wide; with less room than that the bar goes first, then the rates, and last the table is the cost, the tokens added up, the share and the bar. `a`/`d` switch the window with the chart's, and `t` ranks by tokens, with the cost beside them. A fast or priority tier gets its own row, marked `(fast)`. A model with no published price shows `unpriced`, no rates and no share, and comes last. Under the list, when a row is free, a pointer to the Models view (`3`), which has today, this week, this month and more. Then the chart's tallest slot and when it started.",
       },
       {
         section: "events",
@@ -373,14 +373,14 @@ const SHOTS: readonly Shot[] = [
         locate: (s) => s.find(/work · claude/, card(s, /work · claude/)),
         badge: "tl",
         name: "Account",
-        text: "The account's label and its provider, `claude` or `codex`. The label comes from the account's config directory (`~/.claude-work` is `work`) unless you renamed it.",
+        text: "The account's label and its provider, `claude`, `codex` or `agy` (Antigravity). The label comes from the account's config directory (`~/.claude-work` is `work`) unless you renamed it.",
       },
       {
         section: "limits",
         locate: (s) => meters(s, /work · claude/, /^\S+\s+━+/),
         badge: "l",
         name: "Meters",
-        text: "The `5h` row is the 5-hour window, the `week` row the weekly one. Each bar is how much of that limit is used: blue below 50 %, amber from 50 %, red-orange from 80 %. A model's own weekly limit, such as Fable's, gets a row of its own under them (`fable`); it binds that model only, so the pace and its verdict leave it out.",
+        text: "The `5h` row is the 5-hour window, the `week` row the weekly one. Each bar is how much of that limit is used: blue below 50 %, amber from 50 %, red-orange from 80 %. A model's own weekly limit, such as Fable's, gets a row of its own under them (`fable`); it binds that model only, so the pace and its verdict leave it out. Antigravity has two pairs of limits: `5h` and `week` are its Gemini models', and two rows under them, named `claude` with `5h` or `wk`, are those of the Claude and GPT models it runs, which bind only them.",
       },
       {
         section: "limits",

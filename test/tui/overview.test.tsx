@@ -18,12 +18,15 @@ import { percent, tokens } from "../../src/tui/format.ts";
 import { theme } from "../../src/tui/theme.ts";
 import type { AccountsState } from "../../src/tui/views/accounts.tsx";
 import { costText, unpriced } from "../../src/tui/views/cells.ts";
+import { humanRate } from "../../src/tui/views/models.tsx";
 import {
   fitBuckets,
   fitLabels,
   listedEvents,
   type OverviewState,
   paceLine,
+  topPanelWidth,
+  topShape,
 } from "../../src/tui/views/overview.tsx";
 import type { ViewContext } from "../../src/tui/views/types.ts";
 import type {
@@ -322,9 +325,11 @@ describe("the activity chart fills its width (T24)", () => {
     // The chart's width: the screen's, or what the top models beside it leave. The
     // fixture spends in every window's last bucket, so its bar ends the plot.
     for (const [width, height, edge] of [
-      [160, 50, 103],
-      // 120: the top models beside it show tokens as well as cost, so the chart is narrower.
-      [120, 45, 77],
+      // 160: the top models beside it show each model's input, output and cache tokens
+      // with their rates, and the chart has what that leaves.
+      [160, 50, 84],
+      // 120: the same without the rates, so the chart is narrower still.
+      [120, 45, 62],
       [105, 50, 105],
     ] as const) {
       const ends: Record<string, { bars: number; now: number }> = {};
@@ -500,13 +505,33 @@ describe("keys", () => {
           const lines = block();
           const at = { width, showCost, window };
           expect({ ...at, title: lines[0] }).toEqual({ ...at, title: ` TOP MODELS · ${window}` });
+          // The table the panel beside the chart, or the screen under it, has room for:
+          // under a header, each model's input, output and cache tokens (with their rates
+          // where there is room for those too) before its cost; else the plain table.
+          const room = width >= 120 ? topPanelWidth(vm, showCost, showCost, width) : width;
+          const shape = topShape(models, showCost, showCost, room);
+          const header = shape.breakdown ? 1 : 0;
+          if (shape.breakdown)
+            expect({ ...at, header: lines[1] }).toMatchObject({
+              header: expect.stringMatching(/^ model +input .*output .*cache /),
+            });
           models.forEach((m, i) => {
             // With costs: the cost, then the tokens. Without: the tokens alone. A model with
             // no price has no share of the cost.
             const cost = costText(m).text.replace("$", "\\$");
-            const amounts = showCost ? [cost, tokens(m.tokens)] : [tokens(m.tokens)];
+            const rate = (r: number | undefined) => (r === undefined ? "—" : humanRate(r));
+            const split = [
+              [tokens(m.input), rate(m.rates?.input)],
+              [tokens(m.output), rate(m.rates?.output)],
+              [tokens(m.cache), rate(m.rates?.cacheRead)],
+            ].flatMap(([count, price]) => (shape.rates ? [count, price] : [count]));
+            const amounts = shape.breakdown
+              ? [...split, showCost ? cost : tokens(m.tokens)]
+              : showCost
+                ? [cost, tokens(m.tokens)]
+                : [tokens(m.tokens)];
             const share = showCost && unpriced(m) ? "—" : percent(m.share, 0);
-            expect({ ...at, row: lines[i + 1] }).toEqual({
+            expect({ ...at, row: lines[i + 1 + header] }).toEqual({
               ...at,
               row: expect.stringMatching(
                 new RegExp(`^ ${m.name} +${amounts.join(" +")} +${share} `),
@@ -514,7 +539,7 @@ describe("keys", () => {
             });
           });
           // The list ends there: what follows is the hint, a blank or the next section.
-          expect(lines[models.length + 1] ?? "").not.toContain("%");
+          expect(lines[models.length + 1 + header] ?? "").not.toContain("%");
         }
       }
     }
@@ -531,6 +556,10 @@ describe("top models' names", () => {
     tier: fast ? ("fast" as const) : ("standard" as const),
     cost,
     tokens: Math.round(cost * 100_000),
+    input: Math.round(cost * 10_000),
+    output: Math.round(cost * 5_000),
+    cache: Math.round(cost * 85_000),
+    rates: { input: 5, output: 25, cacheRead: 0.5 },
     pricedShare: 1,
     estimatedCost: 0,
     share,
@@ -564,7 +593,8 @@ describe("top models' names", () => {
       const { text } = await frame(width, height, c);
       const lines = text.split("\n");
       const from = lines.findIndex((l) => l.includes("TOP MODELS"));
-      const block = lines.slice(from, from + top.length + 1).join("\n");
+      // The title, the breakdown's header where the table has room for it, and the models.
+      const block = lines.slice(from, from + top.length + 2).join("\n");
       for (const label of labels) expect(block).toContain(label);
       expect(block).not.toContain("…");
     }
@@ -575,6 +605,32 @@ describe("top models' names", () => {
     expect(vm.topModels["24h"].byCost.find((m) => m.model === "claude-opus-4-8")?.name).toBe(
       "Opus 4.8",
     );
+  });
+
+  test("the table by the room it has: the breakdown and its rates, then less, then the plain one", () => {
+    // The margin and the 17-cell names: 18. Three 6-cell counts, each with a gap: 21; their
+    // 5-cell rates: 18. The 9-cell cost: 10; the share under its title: 6; the bar: 7.
+    // So 80 whole, 73 without the bar, 62 without the rates, 55 without both.
+    const full = { breakdown: true, rates: true, bar: true };
+    expect(topShape(top, true, true, 200)).toEqual(full);
+    expect(topShape(top, true, true, 80)).toEqual(full);
+    expect(topShape(top, true, true, 79)).toEqual({ ...full, bar: false });
+    expect(topShape(top, true, true, 73)).toEqual({ ...full, bar: false });
+    expect(topShape(top, true, true, 72)).toEqual({ ...full, rates: false });
+    expect(topShape(top, true, true, 62)).toEqual({ ...full, rates: false });
+    expect(topShape(top, true, true, 61)).toEqual({ breakdown: true, rates: false, bar: false });
+    expect(topShape(top, true, true, 55)).toEqual({ breakdown: true, rates: false, bar: false });
+    const plain = { breakdown: false, rates: false, bar: true };
+    expect(topShape(top, true, true, 54)).toEqual(plain);
+    expect(topShape(top, true, true, 10)).toEqual(plain);
+    // Rates are prices: with costs hidden there are none, however wide the screen.
+    expect(topShape(top, false, false, 200)).toEqual({ ...full, rates: false });
+    // By tokens with costs shown, the tokens added up and the cost both follow the counts:
+    // 10 cells more.
+    expect(topShape(top, false, true, 90)).toEqual(full);
+    expect(topShape(top, false, true, 89)).toEqual({ ...full, bar: false });
+    // Nothing to break down.
+    expect(topShape([], true, true, 200)).toEqual(plain);
   });
 
   test("squeezed, a name is cut but never its (fast), and no two read the same", () => {

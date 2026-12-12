@@ -24,9 +24,11 @@ import { parseArgs } from "node:util";
 import { isRecord, parsePriceTableFile } from "../src/pricing/schema.ts";
 
 // Every OpenAI model in cc-usage v2.6.1's table, in its order, after the models released
-// since (GPT-6.2 Astra and Sol on 2026-11-17, GPT-6.1 Terra on 2026-10-26). The task also
-// names gpt-6-sol, gpt-5.3-codex and gpt-5.2, which that table already has.
+// since (GPT-6.3 Astra on 2026-12-11, GPT-6.2 Astra and Sol on 2026-11-17, GPT-6.1 Terra on
+// 2026-10-26). The task also names gpt-6-sol, gpt-5.3-codex and gpt-5.2, which that table
+// already has.
 const MODELS = [
+  "gpt-6.3-astra",
   "gpt-6.2-astra",
   "gpt-6.2-sol",
   "gpt-6.1-terra",

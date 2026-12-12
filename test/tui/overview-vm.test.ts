@@ -521,6 +521,45 @@ describe("a card's verdict and pace, window by window (T18)", () => {
     });
   });
 
+  test("agy: the Gemini group's windows are the meters; the other group's are rows of their own", () => {
+    const agy = (windows: LimitWindow[]): AccountLimits => ({
+      ...limits(windows),
+      account: { id: acct.identity, label: acct.label, provider: "agy", signed_in: true },
+      source: "cli",
+    });
+    const gemini = [
+      five({ kind: "gemini-5h", utilization: 0.93 }),
+      week({ kind: "gemini-weekly", utilization: 0.27 }),
+    ];
+    const c = cardOf(
+      agy([
+        five({ kind: "3p-5h", label: "CLAUDE/GPT 5-HOUR", utilization: 0.1 }),
+        week({ kind: "3p-weekly", label: "CLAUDE/GPT WEEKLY", utilization: 1 }),
+        ...gemini,
+      ]),
+    );
+    expect(c.provider).toBe("agy");
+    expect(c.fiveHour).toEqual({ utilization: 0.93, resetsAt: now + 2 * HOUR });
+    expect(c.week).toEqual({ utilization: 0.27, resetsAt: reset });
+    // Two windows share the group's name, so each says which it is.
+    expect(c.models).toEqual([
+      { name: "claude 5h", meter: { utilization: 0.1, resetsAt: now + 2 * HOUR } },
+      { name: "claude wk", meter: { utilization: 1, resetsAt: reset } },
+    ]);
+    // The verdict and the pace read the Gemini windows only: the other group's full week
+    // changes neither.
+    const alone = cardOf(agy(gemini));
+    expect(c.verdict.kind).not.toBe("full");
+    expect(c.verdict).toEqual(alone.verdict);
+    expect(c.pace).toEqual(alone.pace);
+    // One window of a group alone keeps the group's name.
+    const one = cardOf(
+      agy([five({ kind: "gemini-5h" }), week({ kind: "3p-weekly", label: "CLAUDE/GPT WEEKLY" })]),
+    );
+    expect(one.models.map((m) => m.name)).toEqual(["claude/gpt"]);
+    expect(one.week).toBeNull();
+  });
+
   test("the 5-hour window filling first: its 30-minute pace, and a time to the minute", () => {
     const c = cardOf(limits([five({ projected_exhaustion_at: now + 70 * MIN }), week()]));
     expect(c.verdict).toEqual({ kind: "hits", at: now + 70 * MIN, rough: null });

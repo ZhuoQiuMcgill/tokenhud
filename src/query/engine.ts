@@ -73,7 +73,7 @@ export interface QueryArgs {
   readonly range?: Range;
   /** Account ids; default every account. */
   readonly accounts?: readonly number[];
-  /** Providers ("claude", "codex"); default every provider. */
+  /** Providers ("claude", "codex", "agy"); default every provider. */
   readonly providers?: readonly string[];
   /** IANA zone for calendar periods and groups; default the engine's. */
   readonly tz?: string;

@@ -5,7 +5,13 @@ import type { Config } from "../../src/config.ts";
 import { countdownTo } from "../../src/limits/derive.ts";
 import { clock, countdown, money, tokens } from "../../src/tui/format.ts";
 import { costText } from "../../src/tui/views/cells.ts";
-import { fitBuckets, listedEvents, topPanelWidth } from "../../src/tui/views/overview.tsx";
+import { humanRate } from "../../src/tui/views/models.tsx";
+import {
+  fitBuckets,
+  listedEvents,
+  topPanelWidth,
+  topShape,
+} from "../../src/tui/views/overview.tsx";
 import type {
   ActivityWindow,
   LimitCard,
@@ -130,11 +136,22 @@ export function expectOverviewWhole(
   if (text.includes(" TOP MODELS")) {
     // The list is the chart's window's (T27).
     const ranked = vm.topModels[window];
-    for (const m of show ? ranked.byCost : ranked.byTokens) {
+    const models = show ? ranked.byCost : ranked.byTokens;
+    // The table the panel beside the chart, or the screen under it, has room for.
+    const room = width >= 120 ? topPanelWidth(vm, show, show, width) : width;
+    const shape = topShape(models, show, show, room);
+    for (const m of models) {
       // Each model's name whole, and its tier (critique M1).
       numbers.push(`${m.name}${m.tier === "fast" ? " (fast)" : ""}`);
-      // Its tokens always; by cost, its cost too (`unpriced` when it has none).
-      numbers.push(tokens(m.tokens));
+      // Its tokens always: split into input, output and cache where the table has room,
+      // with the rate of each where it has more; else added up. Added up, too, when the
+      // tokens are what ranks the models.
+      if (shape.breakdown) numbers.push(tokens(m.input), tokens(m.output), tokens(m.cache));
+      if (!shape.breakdown || !show) numbers.push(tokens(m.tokens));
+      if (shape.rates && m.rates !== null) {
+        numbers.push(...[m.rates.input, m.rates.output, m.rates.cacheRead].map(humanRate));
+      }
+      // By cost, its cost too (`unpriced` when it has none).
       if (show) alternatives.push(costForms(m));
     }
   }

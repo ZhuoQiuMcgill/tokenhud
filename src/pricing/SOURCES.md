@@ -8,8 +8,10 @@ below, or from captures of them.
 | --- | --- | --- |
 | Anthropic | https://platform.claude.com/docs/en/about-claude/pricing.md | 2026-11-09 (capture `anthropic_20261109222005.md`; before it, `anthropic_20261001172026.md`) |
 | Anthropic release notes | https://platform.claude.com/docs/en/release-notes/overview.md | 2026-11-09 (capture `anthropic-release-notes_20261109222551.md`) |
-| OpenAI | https://developers.openai.com/api/docs/pricing.md | 2026-11-18 (capture `live_20261118235800.md`; before it, `live_20261001172025.md`) |
-| OpenAI changelog | https://developers.openai.com/api/docs/changelog.md | 2026-11-18 (capture `changelog_20261118235800.md`; before it, `changelog_20261001172026.md`) |
+| Google | https://ai.google.dev/gemini-api/docs/pricing.md.txt | 2026-12-12 (capture `google_20261212062538.md`) |
+| Google Cloud | https://cloud.google.com/vertex-ai/generative-ai/pricing | 2026-12-12 (capture `vertex_20261212062538.md`), a cross-check only |
+| OpenAI | https://developers.openai.com/api/docs/pricing.md | 2026-12-12 (capture `live_20261212062538.md`; before it, `live_20261118235800.md` and `live_20261001172025.md`) |
+| OpenAI changelog | https://developers.openai.com/api/docs/changelog.md | 2026-12-12 (capture `changelog_20261212062538.md`; before it, `changelog_20261118235800.md` and `changelog_20261001172026.md`) |
 
 Captures live in `docs/pricing-history/` of the main checkout. They are evidence and are
 never committed. A capture's file name carries its time in UTC (`YYYYMMDDhhmmss`).
@@ -93,11 +95,58 @@ standard rates, and do not return an error."
 Fast cards need no long-context fields: "Fast mode pricing applies across the full context
 window", and Haiku 5.5, the one Claude model with a threshold, has no fast mode.
 
+## Google
+
+The Gemini 4 models, which Antigravity's CLI (`agy`) runs. Every rate is the Gemini API
+page's "Standard" tab, paid tier, of 2026-12-12 (the page at the address above answers
+from `aistudio.google.com/docs/pricing.md`):
+
+| Model | Input | Output | Cached input |
+| --- | --- | --- | --- |
+| gemini-4-carbon | $4 | $20 | $0.20 |
+| gemini-4-neon | $3 | $15 | $0.15 |
+| gemini-4-hydrogen | $1.50 | $7.50 | $0.075 |
+| gemini-4-argon | $4 | $20 | $0.20 |
+
+- **Output includes thinking.** The row is "Output price (including thinking tokens)", and
+  agy's own count of output tokens includes them (src/sources/agy.ts).
+- **Cached input** is the row "Context caching price", 0.05x input, with "Implicit caching
+  only (explicit caching is not supported)": so there is no storage price to model.
+- **No prompt-size tiers.** The page splits prices at 200k tokens for Gemini 3.1 Pro
+  Preview only, so no Gemini 4 card has a long-context threshold.
+- **gemini-4-argon** is deprecated: "Effective December 15, 2026 ... API requests to
+  `gemini-4-argon` will automatically route to Gemini 4 Carbon (`gemini-4-carbon`) at Gemini
+  4 Carbon rates". The two cards are equal, so the card needs no boundary for it.
+- Google Cloud's page shows the same four prices on its global endpoint, and $3.75 and
+  $1.875 as Neon's and Hydrogen's cache-write price "effective January 12, 2027".
+- **agy's other model names are not models.** `agy usage` also lists "Orchestrator (Neon)",
+  "(Carbon)" and "(Argon)", which no pricing page has: a request is recorded under the id
+  of the model that served it.
+
+### Dated boundaries
+
+| Model | Effective from | Change | Evidence |
+| --- | --- | --- | --- |
+| gemini-4-carbon | 2027-01-12T08:00:00Z | cache writes $4 (1x input) -> $5 (1.25x); input, output and cached input unchanged | Pricing page of 2026-12-12: "Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate. In exchange, prompt caching becomes more predictable with a default minimum 5-minute TTL for the 95% read discount (0.05x)." |
+| gemini-4-neon | 2027-01-12T08:00:00Z | cache writes $3 (1x input) -> $3.75 (1.25x) | Same announcement as gemini-4-carbon. |
+| gemini-4-hydrogen | 2027-01-12T08:00:00Z | cache writes $1.50 (1x input) -> $1.875 (1.25x) | Same announcement as gemini-4-carbon. |
+| gemini-4-argon | 2027-01-12T08:00:00Z | cache writes $4 (1x input) -> $5 (1.25x) | Same announcement as gemini-4-carbon. |
+
+- **Until then a cache write costs what input does.** The page lists no price for one, and
+  caching is implicit: a token written to the cache is an input token, billed as one. So
+  each card states `cache_write` equal to its input rate, where a card without the field
+  would price writes at Anthropic's 1.25x. This is a reading of the page, not a quote.
+- **agy has reported no cache writes so far** (0 on every request checked), so neither
+  rate has changed a cost yet.
+- **The date means 00:00 America/Los_Angeles**, as for the other providers: Google is based
+  there too, and the page gives no time or zone. That is 08:00Z in January. A ruling.
+
 ## OpenAI
 
 `scripts/extract-openai-pricing.ts` generates the OpenAI entries. It reads 17 archived HTML
 captures of the pricing page, from 2026-07-16T10:31:53Z to 2026-09-04T10:30:51Z, plus the
-live Markdown page of 2026-10-01T17:20:25Z and of 2026-11-18T23:58:00Z.
+live Markdown page of 2026-10-01T17:20:25Z, of 2026-11-18T23:58:00Z and of
+2026-12-12T06:25:38Z.
 - **Short-context prices** come from the Astro island props. The tier comes from the
   island's `tier` prop or, for the "Specialized models" table, from its tab pane.
 - **Long-context prices** come from each island's server-rendered table, since the props
@@ -138,6 +187,7 @@ context).
 | gpt-5.6-terra | 2026-08-05T07:00:00Z | Fast: no long-context price -> long context at 2x/1.5x | Same announcement and captures as gpt-5.6-sol on 2026-08-05. |
 | gpt-5.6-luna | 2026-08-05T07:00:00Z | Fast: no long-context price -> long context at 2x/1.5x | Same announcement and captures as gpt-5.6-sol on 2026-08-05. |
 | gpt-5.6-sol | 2026-08-21T07:00:00Z | $5/$30 (cached $0.50, writes $6.25) -> $4/$20 (cached $0.40, writes $5); fast $10/$60 (cached $1, writes $12.50) -> $8/$40 (cached $0.80, writes $10) | Changelog, Aug 21 2026: "GPT-5.6 Sol now costs $4 per million input tokens and $20 per million output tokens", and "promotional pricing is available at least through November 21, 2026". Captures: `s_20260821103049` (2026-08-21T10:30:49Z) still shows $5/$30, which is page-update lag. `s_20260822103053` (2026-08-22T10:30:53Z) is the first to show $4/$20. |
+| gpt-5.6-sol | 2026-12-12T06:25:38Z | $4/$20 (cached $0.40, writes $5) -> $5/$30 (cached $0.50, writes $6.25); fast $8/$40 (cached $0.80, writes $10) -> $10/$60 (cached $1, writes $12.50) | No announcement gives a date: the changelog of Aug 21 2026 only says the promotional price "is available at least through November 21, 2026". Captures: `live_20261118235800.md` (2026-11-18T23:58:00Z) still shows $4/$20, and `live_20261212062538.md` (2026-12-12T06:25:38Z) is the first to show $5/$30 again. So, by the rule above, the change takes effect at that capture; it may have happened up to 24 days earlier. |
 
 **Fast prices change with the standard ones.** The price announcements state the standard
 price. The fast price changed in the same capture in every case. The Jul 30 entry also
@@ -158,7 +208,8 @@ time.
 
 | Model | Standard | Fast | Seen |
 | --- | --- | --- | --- |
-| gpt-6.2-astra | $8/$40, cached $0.40, writes $10 | $16/$80, cached $0.80, writes $20 | live page of 2026-11-18 only; changelog: released Nov 17 |
+| gpt-6.3-astra | $8/$40, cached $0.40, writes $10 | $16/$80, cached $0.80, writes $20 | live page of 2026-12-12 only; changelog: released Dec 11 |
+| gpt-6.2-astra | $8/$40, cached $0.40, writes $10 | $16/$80, cached $0.80, writes $20 | live pages of 2026-11-18 and 2026-12-12; changelog: released Nov 17 |
 | gpt-6.2-sol | $2/$10, cached $0.10, writes $2.50 | $4/$20, cached $0.20, writes $5 | live page of 2026-11-18 only; changelog: released Nov 17 |
 | gpt-6.1-terra | $1/$5, cached $0.05, writes $1.25 | $2/$10, cached $0.10, writes $2.50 | live page of 2026-11-18 only; changelog: released Oct 26 |
 | gpt-6-astra | $10/$50, cached $1, writes $12.50 | $20/$100, cached $2, writes $25 | from `wb_20260904103051` (absent from `wb_20260902103226`); changelog: released Sep 3 |
@@ -180,7 +231,7 @@ counts towards it.
 **Standard long context.** The multipliers are the page's long-context columns divided by
 the short ones: 2x for input, cached input and cache writes, and 1.5x for output. The
 script checks that every column agrees.
-- They apply to gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-astra, gpt-6.1-sol,
+- They apply to gpt-6.3-astra, gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-astra, gpt-6.1-sol,
   gpt-6-sol, gpt-6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna, gpt-5.5 and gpt-5.4.
 - The rendered tables show them in every capture from 2026-07-16 on.
 - gpt-5.4-mini, gpt-5.3-codex and gpt-5.2 have no long-context tier.
@@ -191,7 +242,7 @@ long-context price only if it states its own `long_context_input_multiplier` and
 threshold. A fast card without them has no long-context price: a fast record above the
 threshold is `unpriced-tier`, never priced at the standard or an extrapolated rate. Fast
 cards state multipliers only where the page lists long-context Fast prices:
-- **GPT-6.2 Astra and Sol, GPT-6.1 Terra, GPT-6 Astra, 6.1 Sol, 6 Sol and 6 Luna**: listed
+- **GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1 Terra, GPT-6 Astra, 6.1 Sol, 6 Sol and 6 Luna**: listed
   (2x/1.5x), in every capture showing them and on the live page.
 - **GPT-5.6 Sol, Terra and Luna**: listed (2x/1.5x) from 2026-08-05T07:00Z, per the
   boundary above. Before that there is no long-context Fast price.
@@ -231,7 +282,9 @@ The post texts were read on 2026-10-01 through X's public embed endpoint
 
 These are deliberately absent; the task leaves them out of scope. Usage priced here is
 standard or fast API-equivalent cost.
-- **Batch** (both providers) and **OpenAI Flex**.
+- **Batch** (every provider), **OpenAI Flex** and **Gemini's Flex and Priority tiers**: agy's
+  conversations do not say which tier served a request.
+- **Gemini models other than the four Gemini 4 ones**, the Live and audio prices among them.
 - **OpenAI Ultrafast** (gpt-6-astra, from 2026-09-29; GPT-6.2 Astra and Sol at 3x standard
   through 2027-02-28, then 6x).
 - **OpenAI's 12-hour cache writes** (2.5x input): Codex reports no cache writes.

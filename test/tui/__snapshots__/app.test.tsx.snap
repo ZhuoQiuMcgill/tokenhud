@@ -38,16 +38,16 @@ exports[`105×50 view 1 (overview) 1`] = `
        -24h                    -18h                     -12h                    -6h                   now
                                                                                                          
  TOP MODELS · 24h                                                                                        
- Opus 4.8             $7.66   5.9M  76% ━━━━━━                                                           
- gpt-5.6-sol          $1.42   1.1M  14% ━━━━━━                                                           
- gpt-5.5              $1.01   597K  10% ━━━━━━                                                           
- Mystery 9         unpriced   1.8M    — ━━━━━━                                                           
+ model        input   $/M output   $/M  cache   $/M      cost share                                      
+ Opus 4.8      129K  5.00   154K 25.00   5.6M  0.50     $7.66   76% ━━━━━━                               
+ gpt-5.6-sol    35K  4.00    26K 20.00   1.0M  0.40     $1.42   14% ━━━━━━                               
+ gpt-5.5        24K  5.00    12K 30.00   560K  0.50     $1.01   10% ━━━━━━                               
+ Mystery 9      80K     —    48K     —   1.7M     —  unpriced     — ━━━━━━                               
                                                                                                          
  LIMIT EVENTS · 7 days                                                                                   
   Tue 09:30  work      5-hour limit reached  —                                                           
   Mon 14:10  personal  5-hour limit reached  resumed 16:05                                               
-  Fri 11:05  personal  5-hour limit reached  resumed 12:57                                               
-  Sun 21:10  codex     weekly passed 80%     —                                                           
+  +2 more events                                                                                         
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
  a/d window   w/s card   enter open   t cost/tokens                                                      
  1-4/tab views   c account   x settings   ? help   q quit                                 MCP ● 2 agents 
@@ -133,7 +133,7 @@ exports[`105×50 view 3 (models) 1`] = `
  │ write    5m $6.25 · 1h $10.00                         │  │ first seen Aug 2 · 1,485 requests        │ 
  │ fast     $12.50 · $75.00 · read $1.25                 │  │                                          │ 
  │ long     >272K: input 2×, output 1.5×                 │  │                                          │ 
- │ source   developers.openai.com · checked 2026-11-18   │  │                                          │ 
+ │ source   developers.openai.com · checked 2026-12-12   │  │                                          │ 
  │                                                       │  │                                          │ 
  ╰───────────────────────────────────────────────────────╯  ╰──────────────────────────────────────────╯ 
                                                                                                          
@@ -238,15 +238,15 @@ exports[`120×45 view 1 (overview) 1`] = `
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                  
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                  
                                                                                                                         
- ACTIVITY · cost per 30 min                          ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                        
- $1.53                            ██                    ▃▃          ▁▁▁▁▁▁      Opus 4.8        $7.66   5.9M  76% ━━━━━━
-                                  ██                    ██          ██████      gpt-5.6-sol     $1.42   1.1M  14% ━━━━━━
-                                  ██                    ██          ██████      gpt-5.5         $1.01   597K  10% ━━━━━━
- $0.77                            ██                    ██          ██████ ▁▁   Mystery 9    unpriced   1.8M    — ━━━━━━
-                                  ██                    ██       ▁▂▂██████ ██   more windows: 3 Models                  
-                                  ██                    ██       █████████ ██                                           
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁█████████▁██   peak $1.53 at Mon 21:15                 
-       -24h             -18h              -12h             -6h            now                                           
+ ACTIVITY · cost per 30 min           ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                       
+ $1.53                      █                ▃▃        ▁▁▁▁      model        input output  cache      cost share       
+                            █                ██        ████      Opus 4.8      129K   154K   5.6M     $7.66   76% ━━━━━━
+                            █                ██        ████      gpt-5.6-sol    35K    26K   1.0M     $1.42   14% ━━━━━━
+ $0.77                      █                ██        ████ ▁▁   gpt-5.5        24K    12K   560K     $1.01   10% ━━━━━━
+                            █                ██     ▁▂▂████ ██   Mystery 9      80K    48K   1.7M  unpriced     — ━━━━━━
+                            █                ██     ███████ ██   more windows: 3 Models                                 
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▃▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁███████▁██                                                          
+       -24h         -18h          -12h          -6h        now   peak $1.53 at Mon 21:15                                
                                                                                                                         
  LIMIT EVENTS · 7 days                                                                                                  
   Tue 09:30  work      5-hour limit reached  —                                                                          
@@ -339,7 +339,7 @@ exports[`120×45 view 3 (models) 1`] = `
  │ write    5m $6.25 · 1h $10.00                              │  │ first seen Aug 2 · 1,485 requests                  │ 
  │ fast     $12.50 · $75.00 · read $1.25                      │  │                                                    │ 
  │ long     >272K: input 2×, output 1.5×                      │  │                                                    │ 
- │ source   developers.openai.com · checked 2026-11-18        │  │                                                    │ 
+ │ source   developers.openai.com · checked 2026-12-12        │  │                                                    │ 
  │                                                            │  │                                                    │ 
  ╰────────────────────────────────────────────────────────────╯  ╰────────────────────────────────────────────────────╯ 
                                                                                                                         
@@ -546,15 +546,15 @@ exports[`160×50 view 1 (overview) 1`] = `
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                                                          
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                                                          
                                                                                                                                                                 
- ACTIVITY · cost per 15 min                                                    ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                      
- $1.47                                        █                                             ▃ ▃ ▃ ▃       Opus 4.8             $7.66   5.9M  76% ━━━━━━         
-                                              █                                             █ █ █ █       gpt-5.6-sol          $1.42   1.1M  14% ━━━━━━         
-                                              █                             ▂               █ █ █ █       gpt-5.5              $1.01   597K  10% ━━━━━━         
- $0.73                                        █                             █               █ █ █ █       Mystery 9         unpriced   1.8M    — ━━━━━━         
-                                              █                            ▄█           ▁▃  █ █ █ █  ▁    more windows: 3 Models                                
-                                              █                            ██           ██  █ █ █ █  █▁                                                         
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂█▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁▁▁▁██▁▁█▁█▁█▁█▁▁██   peak $1.47 at Mon 21:30                               
-       -24h                    -18h                    -12h                    -6h                  now                                                         
+ ACTIVITY · cost per 20 min                                 ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                                         
+ $1.53                                █                                    ▁▁ ▁▁       model        input   $/M output   $/M  cache   $/M      cost share       
+                                      █                                    ██ ██       Opus 4.8      129K  5.00   154K 25.00   5.6M  0.50     $7.66   76% ━━━━━━
+                                      █                                 ▃  ██ ██       gpt-5.6-sol    35K  4.00    26K 20.00   1.0M  0.40     $1.42   14% ━━━━━━
+ $0.77                                █                      ▅          █  ██ ██       gpt-5.5        24K  5.00    12K 30.00   560K  0.50     $1.01   10% ━━━━━━
+                                      █                      █▆         █  ██ ██  ▁▁   Mystery 9      80K     —    48K     —   1.7M     —  unpriced     — ━━━━━━
+                                      █                      ██         █  ██ ██  ██   more windows: 3 Models                                                   
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁▁█▁▁██▁██▁▇██                                                                            
+       -24h               -18h               -12h               -6h              now   peak $1.53 at Mon 21:25                                                  
                                                                                                                                                                 
  LIMIT EVENTS · 7 days                                                                                                                                          
   Tue 09:30  work      5-hour limit reached  —                                                                                                                  
@@ -657,7 +657,7 @@ exports[`160×50 view 3 (models) 1`] = `
  │ write    5m $6.25 · 1h $10.00                              │  │ first seen Aug 2 · 1,485 requests                          │                                 
  │ fast     $12.50 · $75.00 · read $1.25                      │  │                                                            │                                 
  │ long     >272K: input 2×, output 1.5×                      │  │                                                            │                                 
- │ source   developers.openai.com · checked 2026-11-18        │  │                                                            │                                 
+ │ source   developers.openai.com · checked 2026-12-12        │  │                                                            │                                 
  │                                                            │  │                                                            │                                 
  ╰────────────────────────────────────────────────────────────╯  ╰────────────────────────────────────────────────────────────╯                                 
                                                                                                                                                                 
@@ -954,15 +954,15 @@ exports[`colours the Overview at 120×45 in the dark theme, by role 1`] = `
 [mute/bg]  cost  [cost|mid/bg/b]        $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*[-/bg]                                  
 [mute/bg]  tokens[tokens|heat4/bg]         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M[-/bg]                                  
 [-/bg]                                                                                                                        
-[head/bg/b] ACTIVITY · cost per 30 min[-/bg]                          [dim/bg]◀ a [mute/bg] 5h [-/bg] [head/tab/b][24h][-/bg] [mute/bg] 7d [dim/bg] d ▶[-/bg] [-/bg]  [head/bg/b] TOP MODELS · 24h[-/bg]                        
-[-/bg] [dim/bg]$1.53[-/bg] [cost|mid/bg]                           ██                    ▃▃          ▁▁▁▁▁▁   [-/bg]   [fg/bg]Opus 4.8   [-/bg] [cost|mid/bg]    $7.66[-/bg] [tokens|heat4/bg]  5.9M[-/bg] [mute/bg] 76%[-/bg] [cost|mid/bg]━━━━━[empty/bg]━
-[-/bg]       [cost|mid/bg]                           ██                    ██          ██████   [-/bg]   [fg/bg]gpt-5.6-sol[-/bg] [cost|mid/bg]    $1.42[-/bg] [tokens|heat4/bg]  1.1M[-/bg] [mute/bg] 14%[-/bg] [cost|mid/bg]━[empty/bg]━━━━━
-[-/bg]       [cost|mid/bg]                           ██                    ██          ██████   [-/bg]   [fg/bg]gpt-5.5    [-/bg] [cost|mid/bg]    $1.01[-/bg] [tokens|heat4/bg]  597K[-/bg] [mute/bg] 10%[-/bg] [cost|mid/bg]━[empty/bg]━━━━━
-[-/bg] [dim/bg]$0.77[-/bg] [cost|mid/bg]                           ██                    ██          ██████ ▁▁[-/bg]   [fg/bg]Mystery 9  [-/bg] [dim/bg] unpriced[-/bg] [tokens|heat4/bg]  1.8M[-/bg] [mute/bg]   —[-/bg] [empty/bg]━━━━━━
-[-/bg]       [cost|mid/bg]                           ██                    ██       ▁▂▂██████ ██[-/bg]  [dim/bg] more windows: 3 Models[-/bg]                  
-[-/bg]       [cost|mid/bg]                           ██                    ██       █████████ ██[-/bg]                                           
-[-/bg]     [dim/bg]0[-/bg] [dim/bg]▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[cost|mid/bg]██▃[dim/bg]▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[cost|mid/bg]██[dim/bg]▁▁▁▁▁▁▁[cost|mid/bg]█████████[dim/bg]▁[cost|mid/bg]██[-/bg]  [dim/bg] peak $1.53 at Mon 21:15[-/bg]                 
-[-/bg]       [dim/bg]-24h[-/bg]             [dim/bg]-18h[-/bg]              [dim/bg]-12h[-/bg]             [dim/bg]-6h[-/bg]            [dim/bg]now[-/bg]                                           
+[head/bg/b] ACTIVITY · cost per 30 min[-/bg]           [dim/bg]◀ a [mute/bg] 5h [-/bg] [head/tab/b][24h][-/bg] [mute/bg] 7d [dim/bg] d ▶[-/bg] [-/bg]  [head/bg/b] TOP MODELS · 24h[-/bg]                                       
+[-/bg] [dim/bg]$1.53[-/bg] [cost|mid/bg]                     █                ▃▃        ▁▁▁▁   [-/bg]   [dim/bg]model      [-/bg] [dim/bg] input[-/bg] [dim/bg]output[-/bg] [dim/bg] cache[-/bg] [dim/bg]     cost[-/bg] [dim/bg]share[-/bg] [-/bg]      
+[-/bg]       [cost|mid/bg]                     █                ██        ████   [-/bg]   [fg/bg]Opus 4.8   [-/bg] [tokens|heat4/bg]  129K[-/bg] [tokens|heat4/bg]  154K[-/bg] [tokens|heat4/bg]  5.6M[-/bg] [cost|mid/bg]    $7.66[-/bg] [mute/bg]  76%[-/bg] [cost|mid/bg]━━━━━[empty/bg]━
+[-/bg]       [cost|mid/bg]                     █                ██        ████   [-/bg]   [fg/bg]gpt-5.6-sol[-/bg] [tokens|heat4/bg]   35K[-/bg] [tokens|heat4/bg]   26K[-/bg] [tokens|heat4/bg]  1.0M[-/bg] [cost|mid/bg]    $1.42[-/bg] [mute/bg]  14%[-/bg] [cost|mid/bg]━[empty/bg]━━━━━
+[-/bg] [dim/bg]$0.77[-/bg] [cost|mid/bg]                     █                ██        ████ ▁▁[-/bg]   [fg/bg]gpt-5.5    [-/bg] [tokens|heat4/bg]   24K[-/bg] [tokens|heat4/bg]   12K[-/bg] [tokens|heat4/bg]  560K[-/bg] [cost|mid/bg]    $1.01[-/bg] [mute/bg]  10%[-/bg] [cost|mid/bg]━[empty/bg]━━━━━
+[-/bg]       [cost|mid/bg]                     █                ██     ▁▂▂████ ██[-/bg]   [fg/bg]Mystery 9  [-/bg] [tokens|heat4/bg]   80K[-/bg] [tokens|heat4/bg]   48K[-/bg] [tokens|heat4/bg]  1.7M[-/bg] [dim/bg] unpriced[-/bg] [mute/bg]    —[-/bg] [empty/bg]━━━━━━
+[-/bg]       [cost|mid/bg]                     █                ██     ███████ ██[-/bg]  [dim/bg] more windows: 3 Models[-/bg]                                 
+[-/bg]     [dim/bg]0[-/bg] [dim/bg]▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[cost|mid/bg]█▃▃[dim/bg]▁▁▁▁▁▁▁▁▁▁▁▁▁▁[cost|mid/bg]██[dim/bg]▁▁▁▁▁[cost|mid/bg]███████[dim/bg]▁[cost|mid/bg]██[-/bg]                                                          
+[-/bg]       [dim/bg]-24h[-/bg]         [dim/bg]-18h[-/bg]          [dim/bg]-12h[-/bg]          [dim/bg]-6h[-/bg]        [dim/bg]now[-/bg]  [dim/bg] peak $1.53 at Mon 21:15[-/bg]                                
 [-/bg]                                                                                                                        
 [head/bg/b] LIMIT EVENTS · 7 days[-/bg]                                                                                                  
 [dim/bg]  Tue 09:30  [fg/bg]work      [high/bg/b]5-hour limit reached  [mute/bg]—[-/bg]                                                                          
@@ -1018,16 +1018,16 @@ exports[`colours the light theme paints the same frame in its own roles 1`] = `
 [-/bg]       [dim/bg]-24h[-/bg]                    [dim/bg]-18h[-/bg]                     [dim/bg]-12h[-/bg]                    [dim/bg]-6h[-/bg]                   [dim/bg]now
 [-/bg]                                                                                                         
 [head/bg/b] TOP MODELS · 24h[-/bg]                                                                                        
-[-/bg] [fg/bg]Opus 4.8        [-/bg] [cost|mid/bg]    $7.66[-/bg] [tokens/bg]  5.9M[-/bg] [mute/bg] 76%[-/bg] [cost|mid/bg]━━━━━[rule|empty/bg]━[-/bg]                                                           
-[-/bg] [fg/bg]gpt-5.6-sol     [-/bg] [cost|mid/bg]    $1.42[-/bg] [tokens/bg]  1.1M[-/bg] [mute/bg] 14%[-/bg] [cost|mid/bg]━[rule|empty/bg]━━━━━[-/bg]                                                           
-[-/bg] [fg/bg]gpt-5.5         [-/bg] [cost|mid/bg]    $1.01[-/bg] [tokens/bg]  597K[-/bg] [mute/bg] 10%[-/bg] [cost|mid/bg]━[rule|empty/bg]━━━━━[-/bg]                                                           
-[-/bg] [fg/bg]Mystery 9       [-/bg] [dim/bg] unpriced[-/bg] [tokens/bg]  1.8M[-/bg] [mute/bg]   —[-/bg] [rule|empty/bg]━━━━━━[-/bg]                                                           
+[-/bg] [dim/bg]model      [-/bg] [dim/bg] input[-/bg] [dim/bg]  $/M[-/bg] [dim/bg]output[-/bg] [dim/bg]  $/M[-/bg] [dim/bg] cache[-/bg] [dim/bg]  $/M[-/bg] [dim/bg]     cost[-/bg] [dim/bg]share[-/bg] [-/bg]      [-/bg]                               
+[-/bg] [fg/bg]Opus 4.8   [-/bg] [tokens/bg]  129K[-/bg] [dim/bg] 5.00[-/bg] [tokens/bg]  154K[-/bg] [dim/bg]25.00[-/bg] [tokens/bg]  5.6M[-/bg] [dim/bg] 0.50[-/bg] [cost|mid/bg]    $7.66[-/bg] [mute/bg]  76%[-/bg] [cost|mid/bg]━━━━━[rule|empty/bg]━[-/bg]                               
+[-/bg] [fg/bg]gpt-5.6-sol[-/bg] [tokens/bg]   35K[-/bg] [dim/bg] 4.00[-/bg] [tokens/bg]   26K[-/bg] [dim/bg]20.00[-/bg] [tokens/bg]  1.0M[-/bg] [dim/bg] 0.40[-/bg] [cost|mid/bg]    $1.42[-/bg] [mute/bg]  14%[-/bg] [cost|mid/bg]━[rule|empty/bg]━━━━━[-/bg]                               
+[-/bg] [fg/bg]gpt-5.5    [-/bg] [tokens/bg]   24K[-/bg] [dim/bg] 5.00[-/bg] [tokens/bg]   12K[-/bg] [dim/bg]30.00[-/bg] [tokens/bg]  560K[-/bg] [dim/bg] 0.50[-/bg] [cost|mid/bg]    $1.01[-/bg] [mute/bg]  10%[-/bg] [cost|mid/bg]━[rule|empty/bg]━━━━━[-/bg]                               
+[-/bg] [fg/bg]Mystery 9  [-/bg] [tokens/bg]   80K[-/bg] [dim/bg]    —[-/bg] [tokens/bg]   48K[-/bg] [dim/bg]    —[-/bg] [tokens/bg]  1.7M[-/bg] [dim/bg]    —[-/bg] [dim/bg] unpriced[-/bg] [mute/bg]    —[-/bg] [rule|empty/bg]━━━━━━[-/bg]                               
 [-/bg]                                                                                                         
 [head/bg/b] LIMIT EVENTS · 7 days[-/bg]                                                                                   
 [dim/bg]  Tue 09:30  [fg/bg]work      [high/bg/b]5-hour limit reached  [mute/bg]—[-/bg]                                                           
 [dim/bg]  Mon 14:10  [fg/bg]personal  [high/bg/b]5-hour limit reached  [mute/bg]resumed 16:05[-/bg]                                               
-[dim/bg]  Fri 11:05  [fg/bg]personal  [high/bg/b]5-hour limit reached  [mute/bg]resumed 12:57[-/bg]                                               
-[dim/bg]  Sun 21:10  [fg/bg]codex     [cost|mid/bg/b]weekly passed 80%     [mute/bg]—[-/bg]                                                           
+[dim/bg]  +2 more events[-/bg]                                                                                         
 [border/bg]─────────────────────────────────────────────────────────────────────────────────────────────────────────
 [-/bg] [head/bg/b]a/d[dim/bg] window   [head/bg/b]w/s[dim/bg] card   [head/bg/b]enter[dim/bg] open   [head/bg/b]t[dim/bg] cost/tokens   [-/bg]                                                   
 [-/bg] [head/bg/b]1-4/tab[dim/bg] views   [head/bg/b]c[dim/bg] account   [head/bg/b]x[dim/bg] settings   [head/bg/b]?[dim/bg] help   [head/bg/b]q[dim/bg] quit   [-/bg]                              [dim/bg]MCP [live/bg]●[dim/bg] 2 agents "

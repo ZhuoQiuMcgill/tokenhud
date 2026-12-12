@@ -38,16 +38,16 @@ exports[`105×50 snapshot, and every number on screen whole 1`] = `
        -24h                    -18h                     -12h                    -6h                   now
                                                                                                          
  TOP MODELS · 24h                                                                                        
- Opus 4.8             $7.66   5.9M  76% ━━━━━━                                                           
- gpt-5.6-sol          $1.42   1.1M  14% ━━━━━━                                                           
- gpt-5.5              $1.01   597K  10% ━━━━━━                                                           
- Mystery 9         unpriced   1.8M    — ━━━━━━                                                           
+ model        input   $/M output   $/M  cache   $/M      cost share                                      
+ Opus 4.8      129K  5.00   154K 25.00   5.6M  0.50     $7.66   76% ━━━━━━                               
+ gpt-5.6-sol    35K  4.00    26K 20.00   1.0M  0.40     $1.42   14% ━━━━━━                               
+ gpt-5.5        24K  5.00    12K 30.00   560K  0.50     $1.01   10% ━━━━━━                               
+ Mystery 9      80K     —    48K     —   1.7M     —  unpriced     — ━━━━━━                               
                                                                                                          
  LIMIT EVENTS · 7 days                                                                                   
   Tue 09:30  work      5-hour limit reached  —                                                           
   Mon 14:10  personal  5-hour limit reached  resumed 16:05                                               
-  Fri 11:05  personal  5-hour limit reached  resumed 12:57                                               
-  Sun 21:10  codex     weekly passed 80%     —                                                           
+  +2 more events                                                                                         
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
  a/d window   w/s card   enter open   t cost/tokens                                                      
  1-4/tab views   c account   x settings   ? help   q quit                                 MCP ● 2 agents 
@@ -76,15 +76,15 @@ exports[`120×45 snapshot, and every number on screen whole 1`] = `
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                  
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                  
                                                                                                                         
- ACTIVITY · cost per 30 min                          ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                        
- $1.53                            ██                    ▃▃          ▁▁▁▁▁▁      Opus 4.8        $7.66   5.9M  76% ━━━━━━
-                                  ██                    ██          ██████      gpt-5.6-sol     $1.42   1.1M  14% ━━━━━━
-                                  ██                    ██          ██████      gpt-5.5         $1.01   597K  10% ━━━━━━
- $0.77                            ██                    ██          ██████ ▁▁   Mystery 9    unpriced   1.8M    — ━━━━━━
-                                  ██                    ██       ▁▂▂██████ ██   more windows: 3 Models                  
-                                  ██                    ██       █████████ ██                                           
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁█████████▁██   peak $1.53 at Mon 21:15                 
-       -24h             -18h              -12h             -6h            now                                           
+ ACTIVITY · cost per 30 min           ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                       
+ $1.53                      █                ▃▃        ▁▁▁▁      model        input output  cache      cost share       
+                            █                ██        ████      Opus 4.8      129K   154K   5.6M     $7.66   76% ━━━━━━
+                            █                ██        ████      gpt-5.6-sol    35K    26K   1.0M     $1.42   14% ━━━━━━
+ $0.77                      █                ██        ████ ▁▁   gpt-5.5        24K    12K   560K     $1.01   10% ━━━━━━
+                            █                ██     ▁▂▂████ ██   Mystery 9      80K    48K   1.7M  unpriced     — ━━━━━━
+                            █                ██     ███████ ██   more windows: 3 Models                                 
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▃▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁███████▁██                                                          
+       -24h         -18h          -12h          -6h        now   peak $1.53 at Mon 21:15                                
                                                                                                                         
  LIMIT EVENTS · 7 days                                                                                                  
   Tue 09:30  work      5-hour limit reached  —                                                                          
@@ -153,15 +153,15 @@ exports[`160×50 snapshot, and every number on screen whole 1`] = `
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                                                          
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                                                          
                                                                                                                                                                 
- ACTIVITY · cost per 15 min                                                    ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                      
- $1.47                                        █                                             ▃ ▃ ▃ ▃       Opus 4.8             $7.66   5.9M  76% ━━━━━━         
-                                              █                                             █ █ █ █       gpt-5.6-sol          $1.42   1.1M  14% ━━━━━━         
-                                              █                             ▂               █ █ █ █       gpt-5.5              $1.01   597K  10% ━━━━━━         
- $0.73                                        █                             █               █ █ █ █       Mystery 9         unpriced   1.8M    — ━━━━━━         
-                                              █                            ▄█           ▁▃  █ █ █ █  ▁    more windows: 3 Models                                
-                                              █                            ██           ██  █ █ █ █  █▁                                                         
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂█▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁▁▁▁██▁▁█▁█▁█▁█▁▁██   peak $1.47 at Mon 21:30                               
-       -24h                    -18h                    -12h                    -6h                  now                                                         
+ ACTIVITY · cost per 20 min                                 ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                                         
+ $1.53                                █                                    ▁▁ ▁▁       model        input   $/M output   $/M  cache   $/M      cost share       
+                                      █                                    ██ ██       Opus 4.8      129K  5.00   154K 25.00   5.6M  0.50     $7.66   76% ━━━━━━
+                                      █                                 ▃  ██ ██       gpt-5.6-sol    35K  4.00    26K 20.00   1.0M  0.40     $1.42   14% ━━━━━━
+ $0.77                                █                      ▅          █  ██ ██       gpt-5.5        24K  5.00    12K 30.00   560K  0.50     $1.01   10% ━━━━━━
+                                      █                      █▆         █  ██ ██  ▁▁   Mystery 9      80K     —    48K     —   1.7M     —  unpriced     — ━━━━━━
+                                      █                      ██         █  ██ ██  ██   more windows: 3 Models                                                   
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁▁█▁▁██▁██▁▇██                                                                            
+       -24h               -18h               -12h               -6h              now   peak $1.53 at Mon 21:25                                                  
                                                                                                                                                                 
  LIMIT EVENTS · 7 days                                                                                                                                          
   Tue 09:30  work      5-hour limit reached  —                                                                                                                  
@@ -271,10 +271,10 @@ exports[`the 5h chart 105×50: snapshot, and every number on screen whole 1`] = 
        -5h                -4h                 -3h                -2h                 -1h              now
                                                                                                          
  TOP MODELS · 5h                                                                                         
- Opus 4.8             $6.04   4.8M  86% ━━━━━━                                                           
- gpt-5.5              $1.01   597K  14% ━━━━━━                                                           
- Mystery 9         unpriced   967K    — ━━━━━━                                                           
- more windows: 3 Models                                                                                  
+ model      input   $/M output   $/M  cache   $/M      cost share                                        
+ Opus 4.8     89K  5.00   132K 25.00   4.6M  0.50     $6.04   86% ━━━━━━                                 
+ gpt-5.5      24K  5.00    12K 30.00   560K  0.50     $1.01   14% ━━━━━━                                 
+ Mystery 9    32K     —    23K     —   912K     —  unpriced     — ━━━━━━                                 
                                                                                                          
  LIMIT EVENTS · 7 days                                                                                   
   Tue 09:30  work      5-hour limit reached  —                                                           
@@ -309,15 +309,15 @@ exports[`the 5h chart 120×45: snapshot, and every number on screen whole 1`] = 
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                  
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                  
                                                                                                                         
- ACTIVITY · cost per 5 min                           ◀ a [5h]  24h   7d  d ▶    TOP MODELS · 5h                         
- $1.35                                  ██     ██     ██     ██                 Opus 4.8        $6.04   4.8M  86% ━━━━━━
-                                        ██     ██     ██     ██                 gpt-5.5         $1.01   597K  14% ━━━━━━
-                                        ██     ██     ██     ██                 Mystery 9    unpriced   967K    — ━━━━━━
- $0.68                      ▁           ██     ██     ██     ██                 more windows: 3 Models                  
-                            █           ██     ██     ██     ██                                                         
-                            █▆          ██     ██     ██     ██        ▁ ▁ ▁▁   peak $1.35 at 09:06                     
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁██▁▁▁▁▁██▁▁▁▁▁██▁▁▁▁▁▁▁▁█▂█▁██                                           
-       -5h           -4h           -3h           -2h           -1h        now                                           
+ ACTIVITY · cost per 6 min            ◀ a [5h]  24h   7d  d ▶    TOP MODELS · 5h                                        
+ $1.35                           █    ██    █    ██              model      input output  cache      cost share         
+                                 █    ██    █    ██              Opus 4.8     89K   132K   4.6M     $6.04   86% ━━━━━━  
+                                 █    ██    █    ██              gpt-5.5      24K    12K   560K     $1.01   14% ━━━━━━  
+ $0.68                 ▄         █    ██    █    ██              Mystery 9    32K    23K   912K  unpriced     — ━━━━━━  
+                       █         █    ██    █    ██              more windows: 3 Models                                 
+                       █▃        █    ██    █    ██     ▁ ▁ ▁▁                                                          
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁█▁▁▁▁██▁▁▁▁█▁▁▁▁██▁▁▁▁▁█▁█▂██   peak $1.35 at 09:05                                    
+       -5h        -4h        -3h        -2h        -1h     now                                                          
                                                                                                                         
  LIMIT EVENTS · 7 days                                                                                                  
   Tue 09:30  work      5-hour limit reached  —                                                                          
@@ -358,15 +358,15 @@ exports[`the 5h chart 160×50: snapshot, and every number on screen whole 1`] = 
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                                                          
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                                                          
                                                                                                                                                                 
- ACTIVITY · cost per 4 min                                                     ◀ a [5h]  24h   7d  d ▶    TOP MODELS · 5h                                       
- $1.35                                                █        █         █        █                       Opus 4.8             $6.04   4.8M  86% ━━━━━━         
-                                                      █        █         █        █                       gpt-5.5              $1.01   597K  14% ━━━━━━         
-                                                      █        █         █        █                       Mystery 9         unpriced   967K    — ━━━━━━         
- $0.68                                                █        █         █        █                       more windows: 3 Models                                
-                                                      █        █         █        █                                                                             
-                                   ▄▇▃▃               █        █         █        █           ▁  ▁▁  ▁▁   peak $1.35 at 09:09                                   
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁████▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁▁▁▁█▁▁██▂▁██                                                         
-       -5h                -4h                -3h                -2h                -1h              now                                                         
+ ACTIVITY · cost per 4 min                                  ◀ a [5h]  24h   7d  d ▶    TOP MODELS · 5h                                                          
+ $1.35                                      ██      █       █      █                   model      input   $/M output   $/M  cache   $/M      cost share         
+                                            ██      █       █      █                   Opus 4.8     89K  5.00   132K 25.00   4.6M  0.50     $6.04   86% ━━━━━━  
+                                            ██      █       █      █                   gpt-5.5      24K  5.00    12K 30.00   560K  0.50     $1.01   14% ━━━━━━  
+ $0.68                                      ██      █       █      █                   Mystery 9    32K     —    23K     —   912K     —  unpriced     — ━━━━━━  
+                                            ██      █       █      █                   more windows: 3 Models                                                   
+                             ▄▇▃            ██      █       █      █        ▁  ▁  ▁▁                                                                            
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁███▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁█▁▁▁▁▁▁▁█▁▁▁▁▁▁█▁▁▁▁▁▁▁▁█▁▁█▂▁██   peak $1.35 at 09:09                                                      
+       -5h            -4h            -3h             -2h            -1h          now                                                                            
                                                                                                                                                                 
  LIMIT EVENTS · 7 days                                                                                                                                          
   Tue 09:30  work      5-hour limit reached  —                                                                                                                  
@@ -456,16 +456,16 @@ exports[`the 7d chart 105×50: snapshot, and every number on screen whole 1`] = 
        -7d           -6d           -5d           -4d           -3d           -2d           -1d        now
                                                                                                          
  TOP MODELS · 7d                                                                                         
- gpt-5.5             $12.64   7.4M  33% ━━━━━━                                                           
- gpt-5.6-sol         $12.11   9.3M  32% ━━━━━━                                                           
- Opus 4.8            $10.39   7.6M  27% ━━━━━━                                                           
- Sonnet 4.6           $2.04   2.0M   5% ━━━━━━                                                           
- Haiku 4.5            $0.77   2.3M   2% ━━━━━━                                                           
+ model        input   $/M output   $/M  cache   $/M      cost share                                      
+ gpt-5.5       265K  5.00   159K 30.00   6.9M  0.50    $12.64   33% ━━━━━━                               
+ gpt-5.6-sol   337K  4.00   213K 20.00   8.8M  0.40    $12.11   32% ━━━━━━                               
+ Opus 4.8      188K  5.00   193K 25.00   7.2M  0.50    $10.39   27% ━━━━━━                               
+ Sonnet 4.6     79K  3.00    50K 15.00   1.9M  0.30     $2.04    5% ━━━━━━                               
+ Haiku 4.5      94K  1.00    59K  5.00   2.2M  0.10     $0.77    2% ━━━━━━                               
                                                                                                          
  LIMIT EVENTS · 7 days                                                                                   
   Tue 09:30  work      5-hour limit reached  —                                                           
-  Mon 14:10  personal  5-hour limit reached  resumed 16:05                                               
-  +2 more events                                                                                         
+  +3 more events                                                                                         
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
  a/d window   w/s card   enter open   t cost/tokens                                                      
  1-4/tab views   c account   x settings   ? help   q quit                                 MCP ● 2 agents 
@@ -494,15 +494,15 @@ exports[`the 7d chart 120×45: snapshot, and every number on screen whole 1`] = 
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                  
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                  
                                                                                                                         
- ACTIVITY · cost per 3 h                             ◀ a  5h   24h  [7d] d ▶    TOP MODELS · 7d                         
- $6.09                                                                     ██   gpt-5.5        $12.64   7.4M  33% ━━━━━━
-                                                                           ██   gpt-5.6-sol    $12.11   9.3M  32% ━━━━━━
-                                                                           ██   Opus 4.8       $10.39   7.6M  27% ━━━━━━
- $3.04                            ▁         ▅                              ██   Sonnet 4.6      $2.04   2.0M   5% ━━━━━━
-                                  █         █▅▅               ▆▁           ██   Haiku 4.5       $0.77   2.3M   2% ━━━━━━
-        ▂    ▆        ▄  ▁▁      ▅█▁▁       ███     ▂  ▅▅   ▁▁██      ▆▆ ▅▁██   more windows: 3 Models                  
-     0 ▁█▁▁▁▁█▁▁▁▁▇▁▆▆█▁▁██▁▁▃▂▂▁████▁▁▃▁▁▆▁███▁▁▁▁▁█▁▆██▁▁▁████▁▂▂▁▁▁██▁████                                           
-       -7d       -6d       -5d       -4d       -3d       -2d       -1d    now   peak $6.09 at 09:00                     
+ ACTIVITY · cost per 4 h              ◀ a  5h   24h  [7d] d ▶    TOP MODELS · 7d                                        
+ $7.05                                                      ██   model        input output  cache      cost share       
+                                                            ██   gpt-5.5       265K   159K   6.9M    $12.64   33% ━━━━━━
+                           ▂▂        ▁                      ██   gpt-5.6-sol   337K   213K   8.8M    $12.11   32% ━━━━━━
+ $3.53                     ██        █                      ██   Opus 4.8      188K   193K   7.2M    $10.39   27% ━━━━━━
+                           ██        █      ▁▁    ▇         ██   Sonnet 4.6     79K    50K   1.9M     $2.04    5% ━━━━━━
+        ▁   ▄     ▂▂ ▁     ██▁     ▃▃█    ▁ ██    █▂    ▄▄ ▃██   Haiku 4.5      94K    59K   2.2M     $0.77    2% ━━━━━━
+     0 ▁█▁▁▁█▁▁▁▆▅██▁█▁▁▂▂▁███▁▃▃▁▅███▁▁▁▁█▁██▁▁▇▇██▂▂▁▁██▁███                                                          
+       -7d    -6d     -5d     -4d     -3d     -2d     -1d  now   peak $7.05 at 08:00                                    
                                                                                                                         
  LIMIT EVENTS · 7 days                                                                                                  
   Tue 09:30  work      5-hour limit reached  —                                                                          
@@ -543,15 +543,15 @@ exports[`the 7d chart 160×50: snapshot, and every number on screen whole 1`] = 
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                                                          
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                                                          
                                                                                                                                                                 
- ACTIVITY · cost per 2 h                                                       ◀ a  5h   24h  [7d] d ▶    TOP MODELS · 7d                                       
- $4.10                                                     █                                        ▂     gpt-5.5             $12.64   7.4M  33% ━━━━━━         
-                                                           █                                        █▆▆   gpt-5.6-sol         $12.11   9.3M  32% ━━━━━━         
-                                            ▆              █                      ▁                 ███   Opus 4.8            $10.39   7.6M  27% ━━━━━━         
- $2.05                                      █              █                      █                 ███   Sonnet 4.6           $2.04   2.0M   5% ━━━━━━         
-                ▆          ▂               ▄█             ▃█             ▁        █ ▂        ▆▆   ▃ ███   Haiku 4.5            $0.77   2.3M   2% ━━━━━━         
-         ▇      █      ▂  ▂█    ▅          ██  ▆       ▁  ██        ▇    █▄     ▅ █ █        ██   █ ███   more windows: 3 Models                                
-     0 ▁▁█▁▁▁▁▁▁█▁▁▁▁▁▁█▁▁██▁▁▁▁█▁▁▁▁▄▄▁▂▁▁██▁▁█▁▁▁▅▁▁▁█▁▁██▁▁▁▁▁▁▁▁█▁▁▁▁██▁▁▁▁▁█▁█▆█▁▁▄▁▁▁▁▁██▁▁▁█▁███                                                         
-       -7d          -6d           -5d           -4d          -3d           -2d           -1d        now   peak $4.10 at Sat 08:00                               
+ ACTIVITY · cost per 3 h                                    ◀ a  5h   24h  [7d] d ▶    TOP MODELS · 7d                                                          
+ $6.09                                                                            ██   model        input   $/M output   $/M  cache   $/M      cost share       
+                                                                                  ██   gpt-5.5       265K  5.00   159K 30.00   6.9M  0.50    $12.64   33% ━━━━━━
+                                                                                  ██   gpt-5.6-sol   337K  4.00   213K 20.00   8.8M  0.40    $12.11   32% ━━━━━━
+ $3.04                               ▁          ▅                                 ██   Opus 4.8      188K  5.00   193K 25.00   7.2M  0.50    $10.39   27% ━━━━━━
+                                     █          █▅▅                ▆▁▁            ██   Sonnet 4.6     79K  3.00    50K 15.00   1.9M  0.30     $2.04    5% ━━━━━━
+        ▂    ▆▆        ▄   ▁▁      ▅▅█▁▁        ███     ▂   ▅▅    ▁███       ▆ ▅▅▁██   Haiku 4.5      94K  1.00    59K  5.00   2.2M  0.10     $0.77    2% ━━━━━━
+     0 ▁█▁▁▁▁██▁▁▁▁▇▁▁▆█▁▁▁██▁▁▃▃▂▁█████▁▁▃▃▁▆▁▁███▁▁▁▁▁█▁▁▆██▁▁▁▁████▁▂▂▁▁▁▁█▁█████                                                                            
+       -7d        -6d        -5d        -4d        -3d        -2d        -1d     now   peak $6.09 at 09:00                                                      
                                                                                                                                                                 
  LIMIT EVENTS · 7 days                                                                                                                                          
   Tue 09:30  work      5-hour limit reached  —                                                                                                                  
@@ -641,16 +641,16 @@ exports[`which pace, and how precise (T18) 105×50: snapshot, and every number w
        -24h                    -18h                     -12h                    -6h                   now
                                                                                                          
  TOP MODELS · 24h                                                                                        
- Opus 4.8             $7.66   5.9M  76% ━━━━━━                                                           
- gpt-5.6-sol          $1.42   1.1M  14% ━━━━━━                                                           
- gpt-5.5              $1.01   597K  10% ━━━━━━                                                           
- Mystery 9         unpriced   1.8M    — ━━━━━━                                                           
+ model        input   $/M output   $/M  cache   $/M      cost share                                      
+ Opus 4.8      129K  5.00   154K 25.00   5.6M  0.50     $7.66   76% ━━━━━━                               
+ gpt-5.6-sol    35K  4.00    26K 20.00   1.0M  0.40     $1.42   14% ━━━━━━                               
+ gpt-5.5        24K  5.00    12K 30.00   560K  0.50     $1.01   10% ━━━━━━                               
+ Mystery 9      80K     —    48K     —   1.7M     —  unpriced     — ━━━━━━                               
                                                                                                          
  LIMIT EVENTS · 7 days                                                                                   
   Tue 09:30  work      5-hour limit reached  —                                                           
   Mon 14:10  personal  5-hour limit reached  resumed 16:05                                               
-  Fri 11:05  personal  5-hour limit reached  resumed 12:57                                               
-  Sun 21:10  codex     weekly passed 80%     —                                                           
+  +2 more events                                                                                         
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
  a/d window   w/s card   enter open   t cost/tokens                                                      
  1-4/tab views   c account   x settings   ? help   q quit                                 MCP ● 2 agents 
@@ -679,15 +679,15 @@ exports[`which pace, and how precise (T18) 120×45: snapshot, and every number w
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                  
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                  
                                                                                                                         
- ACTIVITY · cost per 30 min                          ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                        
- $1.53                            ██                    ▃▃          ▁▁▁▁▁▁      Opus 4.8        $7.66   5.9M  76% ━━━━━━
-                                  ██                    ██          ██████      gpt-5.6-sol     $1.42   1.1M  14% ━━━━━━
-                                  ██                    ██          ██████      gpt-5.5         $1.01   597K  10% ━━━━━━
- $0.77                            ██                    ██          ██████ ▁▁   Mystery 9    unpriced   1.8M    — ━━━━━━
-                                  ██                    ██       ▁▂▂██████ ██   more windows: 3 Models                  
-                                  ██                    ██       █████████ ██                                           
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁█████████▁██   peak $1.53 at Mon 21:15                 
-       -24h             -18h              -12h             -6h            now                                           
+ ACTIVITY · cost per 30 min           ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                       
+ $1.53                      █                ▃▃        ▁▁▁▁      model        input output  cache      cost share       
+                            █                ██        ████      Opus 4.8      129K   154K   5.6M     $7.66   76% ━━━━━━
+                            █                ██        ████      gpt-5.6-sol    35K    26K   1.0M     $1.42   14% ━━━━━━
+ $0.77                      █                ██        ████ ▁▁   gpt-5.5        24K    12K   560K     $1.01   10% ━━━━━━
+                            █                ██     ▁▂▂████ ██   Mystery 9      80K    48K   1.7M  unpriced     — ━━━━━━
+                            █                ██     ███████ ██   more windows: 3 Models                                 
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▃▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁███████▁██                                                          
+       -24h         -18h          -12h          -6h        now   peak $1.53 at Mon 21:15                                
                                                                                                                         
  LIMIT EVENTS · 7 days                                                                                                  
   Tue 09:30  work      5-hour limit reached  —                                                                          
@@ -728,15 +728,15 @@ exports[`which pace, and how precise (T18) 160×50: snapshot, and every number w
   cost          $2.04       $7.05*       $8.47*      $14.64*     $164.52*     $342.29*                                                                          
   tokens         1.7M         6.4M         7.5M        13.1M       147.6M       315.5M                                                                          
                                                                                                                                                                 
- ACTIVITY · cost per 15 min                                                    ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                      
- $1.47                                        █                                             ▃ ▃ ▃ ▃       Opus 4.8             $7.66   5.9M  76% ━━━━━━         
-                                              █                                             █ █ █ █       gpt-5.6-sol          $1.42   1.1M  14% ━━━━━━         
-                                              █                             ▂               █ █ █ █       gpt-5.5              $1.01   597K  10% ━━━━━━         
- $0.73                                        █                             █               █ █ █ █       Mystery 9         unpriced   1.8M    — ━━━━━━         
-                                              █                            ▄█           ▁▃  █ █ █ █  ▁    more windows: 3 Models                                
-                                              █                            ██           ██  █ █ █ █  █▁                                                         
-     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂█▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁▁▁▁██▁▁█▁█▁█▁█▁▁██   peak $1.47 at Mon 21:30                               
-       -24h                    -18h                    -12h                    -6h                  now                                                         
+ ACTIVITY · cost per 20 min                                 ◀ a  5h  [24h]  7d  d ▶    TOP MODELS · 24h                                                         
+ $1.53                                █                                    ▁▁ ▁▁       model        input   $/M output   $/M  cache   $/M      cost share       
+                                      █                                    ██ ██       Opus 4.8      129K  5.00   154K 25.00   5.6M  0.50     $7.66   76% ━━━━━━
+                                      █                                 ▃  ██ ██       gpt-5.6-sol    35K  4.00    26K 20.00   1.0M  0.40     $1.42   14% ━━━━━━
+ $0.77                                █                      ▅          █  ██ ██       gpt-5.5        24K  5.00    12K 30.00   560K  0.50     $1.01   10% ━━━━━━
+                                      █                      █▆         █  ██ ██  ▁▁   Mystery 9      80K     —    48K     —   1.7M     —  unpriced     — ━━━━━━
+                                      █                      ██         █  ██ ██  ██   more windows: 3 Models                                                   
+     0 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██▁▁▁▁▁▁▁▁▁█▁▁██▁██▁▇██                                                                            
+       -24h               -18h               -12h               -6h              now   peak $1.53 at Mon 21:25                                                  
                                                                                                                                                                 
  LIMIT EVENTS · 7 days                                                                                                                                          
   Tue 09:30  work      5-hour limit reached  —                                                                                                                  

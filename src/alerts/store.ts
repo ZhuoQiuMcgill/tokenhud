@@ -66,7 +66,7 @@ export interface AlertAccount {
   /** The root identity the alert was set on. */
   id: string;
   label: string;
-  provider: "claude" | "codex";
+  provider: "claude" | "codex" | "agy";
   /** Its group's id when it was set (T16), or null for a root alone. */
   group: string | null;
   /** The roots on its subscription account when it was set, itself included. */
@@ -125,7 +125,9 @@ function parseDelivery(value: unknown): Delivery | null {
 
 function parseAccount(value: unknown): AlertAccount | null {
   if (!isRecord(value) || typeof value.id !== "string" || value.id === "") return null;
-  if (value.provider !== "claude" && value.provider !== "codex") return null;
+  if (value.provider !== "claude" && value.provider !== "codex" && value.provider !== "agy") {
+    return null;
+  }
   const members = Array.isArray(value.members)
     ? value.members.filter((m): m is string => typeof m === "string" && m !== "")
     : [];

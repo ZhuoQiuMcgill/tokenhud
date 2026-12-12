@@ -33,7 +33,7 @@ export interface ResolveRequest {
 export interface ResolveContext {
   env: Readonly<Record<string, string | undefined>>;
   home: string;
-  /** Enabled roots of both providers, as discovery returns them. */
+  /** Enabled roots of every provider, as discovery returns them. */
   roots: readonly Root[];
   /** Whether `<root>/projects/*\/<sessionId>.jsonl` exists. */
   hasTranscript: (root: Root, sessionId: string) => boolean;
@@ -83,7 +83,8 @@ export function resolveAccount(req: ResolveRequest, ctx: ResolveContext): Resolv
     }
     return { root, detectedVia: "argument" };
   }
-  return req.provider === "codex" ? resolveCodex(ctx) : resolveClaude(ctx);
+  if (req.provider === "codex") return resolveCodex(ctx);
+  return req.provider === "agy" ? resolveAgy(ctx) : resolveClaude(ctx);
 }
 
 /** The root at `dir` (a path as an env variable spells it), by identity. */
@@ -119,16 +120,11 @@ function resolveClaude(ctx: ResolveContext): Resolved {
   );
 }
 
-function resolveCodex(ctx: ResolveContext): Resolved {
-  const codex = ctx.roots.filter((r) => r.provider === "codex");
-  const envHome = ctx.env.CODEX_HOME;
-  if (envHome) {
-    const root = rootAt(codex, envHome, ctx.home);
-    if (root !== undefined) return { root, detectedVia: "env" };
-  }
+/** The root with the newest usage in the store, else this OS user's own, else null. */
+function recentOrDefault(roots: readonly Root[], ctx: ResolveContext): Resolved | null {
   let recent: Root | undefined;
   let recentAt = Number.NEGATIVE_INFINITY;
-  for (const root of codex) {
+  for (const root of roots) {
     const at = ctx.lastSeen(root);
     if (at !== null && at > recentAt) {
       recent = root;
@@ -136,7 +132,28 @@ function resolveCodex(ctx: ResolveContext): Resolved {
     }
   }
   if (recent !== undefined) return { root: recent, detectedVia: "recent" };
-  const fallback = codex.find((r) => r.source === "auto");
-  if (fallback !== undefined) return { root: fallback, detectedVia: "default" };
+  const fallback = roots.find((r) => r.source === "auto");
+  return fallback === undefined ? null : { root: fallback, detectedVia: "default" };
+}
+
+function resolveCodex(ctx: ResolveContext): Resolved {
+  const codex = ctx.roots.filter((r) => r.provider === "codex");
+  const envHome = ctx.env.CODEX_HOME;
+  if (envHome) {
+    const root = rootAt(codex, envHome, ctx.home);
+    if (root !== undefined) return { root, detectedVia: "env" };
+  }
+  const resolved = recentOrDefault(codex, ctx);
+  if (resolved !== null) return resolved;
   throw new ToolError("unknown_account", "no Codex account is enabled on this machine");
+}
+
+/** Antigravity has no variable naming its data dir: the account last used, else the first. */
+function resolveAgy(ctx: ResolveContext): Resolved {
+  const agy = ctx.roots.filter((r) => r.provider === "agy");
+  const resolved = recentOrDefault(agy, ctx);
+  if (resolved !== null) return resolved;
+  const first = agy[0];
+  if (first !== undefined) return { root: first, detectedVia: "default" };
+  throw new ToolError("unknown_account", "no Antigravity account is enabled on this machine");
 }

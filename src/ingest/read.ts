@@ -1,4 +1,5 @@
 import { closeSync, openSync, readSync } from "node:fs";
+import { readAgyFile } from "../sources/agy.ts";
 import { emptyStats, type FileEntry, type ReadStats, readClaudeFile } from "../sources/claude.ts";
 import { type CodexLimitSnapshot, type ParentLookup, readCodexFile } from "../sources/codex.ts";
 import type { Provider } from "../sources/roots.ts";
@@ -7,7 +8,8 @@ import type { Provider } from "../sources/roots.ts";
  * Reading one transcript from a cursor, the same in a parse Worker and inline. Provider
  * neutral: each provider's reader turns new complete lines into per-key `FileEntry`s and
  * may carry state between reads (Codex: counters, model, tier and replay progress; Claude
- * has none).
+ * has none). agy's conversations are SQLite files, not lines: its reader reads the whole
+ * file every time and leaves the cursor at 0.
  */
 
 export interface ReadTask {
@@ -93,6 +95,14 @@ const READERS: Record<Provider, Reader> = {
   }),
   codex: (path, start, state, context) =>
     readCodexFile(path, start, state, { parents: parentLookup(context) }),
+  agy: (path) => ({
+    ...readAgyFile(path),
+    state: null,
+    drop: [],
+    restore: [],
+    limits: null,
+    restarted: false,
+  }),
 };
 
 /** Reads `task`; never throws (an I/O error comes back as `error`). */

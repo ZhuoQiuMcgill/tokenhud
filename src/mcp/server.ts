@@ -37,12 +37,7 @@ import { pricingOverridesPath, storePath } from "../paths.ts";
 import { loadPriceTable } from "../pricing/overrides.ts";
 import { PERIOD_NAMES } from "../query/periods.ts";
 import { Zone } from "../query/tz.ts";
-import {
-  discoverClaudeRoots,
-  discoverCodexRoots,
-  type Root,
-  rootIdentity,
-} from "../sources/roots.ts";
+import { discoverRoots, type Root, rootIdentity } from "../sources/roots.ts";
 import { VERSION } from "../version.ts";
 import { transcriptExists } from "./accounts.ts";
 import { asToolError } from "./errors.ts";
@@ -71,7 +66,7 @@ import { MAX_WAIT_S, type WaitClock } from "./wait.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-const PROVIDER: JsonSchemaType = { type: "string", enum: ["claude", "codex"] };
+const PROVIDER: JsonSchemaType = { type: "string", enum: ["claude", "codex", "agy"] };
 const ACCOUNT: JsonSchemaType = {
   type: "string",
   description:
@@ -84,7 +79,8 @@ const MODEL: JsonSchemaType = {
 };
 const ACCOUNT_PROVIDER: JsonSchemaType = {
   ...PROVIDER,
-  description: "claude (default) or codex: which provider's current account to use.",
+  description:
+    "claude (default), codex or agy (Antigravity): which provider's current account to use.",
 };
 
 function schema<T>(properties: Record<string, JsonSchemaType>, required: string[] = []) {
@@ -222,7 +218,7 @@ const DESCRIPTIONS = {
     "Wait until a usage limit window resets, for non-interactive sessions (claude -p, background tasks, teammates) blocked by a rate limit or an exhausted quota. Sends progress while it waits, re-checks the limits every 5 minutes, returns once the window resets or utilization drops under until_utilization_below, and never waits past max_wait_s (at most 18000 s). In an interactive session, tell the user instead of waiting.",
   usage: `Token usage and API-equivalent cost from this machine's Claude Code and Codex transcripts, for a period (today, this_week, this_month, all, 1h, 5h, 24h, or custom since/until), optionally grouped by model, account, day, week or month (at most ${MAX_USAGE_GROUPS} groups per call). Not the subscription quota: use limits for usage limits and resets.`,
   accounts:
-    "The Claude Code and Codex accounts on this machine, from cached data (no requests): label, provider, whether usage limits can be read here (signed_in; null until first checked), last usage, and which one this session runs on (is_current). Pass a label as account to the other tools.",
+    "The Claude Code, Codex and Antigravity accounts on this machine, from cached data (no requests): label, provider, whether usage limits can be read here (signed_in; null until first checked), last usage, and which one this session runs on (is_current). Pass a label as account to the other tools.",
   set_alert:
     "Set a usage limit alert: tokenhud tells you, in your context, when a rate limit window (5-hour or weekly quota) reaches a percent, e.g. 'tell me when the 5-hour window reaches 80%', so you needn't poll limits. Use it before a long autonomous task or many subagents. It fires once per window (again after the window resets); note is repeated back to you then. Returns the alert's id and the window's current state; a window already at or over the percent is said so and fires next after its reset. Alerts reach you through tokenhud's Claude Code hook: the answer warns when this session doesn't run it.",
   list_alerts:
@@ -397,12 +393,7 @@ export function wireTools(options: WiringOptions = {}): Wiring {
     const at = Date.now();
     const now = currentConfig();
     if (cached === null || cached.config !== now || at - cached.at > ROOTS_TTL_MS) {
-      const claude = discoverClaudeRoots(now, discover);
-      cached = {
-        at,
-        config: now,
-        roots: [...claude, ...discoverCodexRoots(now, discover, claude)],
-      };
+      cached = { at, config: now, roots: discoverRoots(now, discover) };
     }
     return cached.roots;
   };

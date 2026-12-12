@@ -44,7 +44,7 @@ type Env = Readonly<Record<string, string | undefined>>;
 
 const QUERIES = ["usage", "models", "accounts"] as const;
 const GROUPS: readonly GroupBy[] = ["model", "account", "day", "week", "month"];
-const PROVIDERS = ["claude", "codex"];
+const PROVIDERS = ["claude", "codex", "agy"];
 
 export const JSON_HELP = `Usage:
   tokenhud json usage    [--period P] [--group-by G] [--account A]... [--provider X]... [--tz ZONE] [--refresh]
@@ -57,7 +57,7 @@ Options:
   --until DATE     end of a custom period (default now); a YYYY-MM-DD date is included
   --group-by G     model, account, day, week or month (usage only)
   --account A      an account label or id; repeat for several
-  --provider X     claude or codex; repeat for both
+  --provider X     claude, codex or agy; repeatable
   --tz ZONE        IANA time zone for calendar periods (default: the config's time_zone,
                    else the system's)
   --refresh        first read what the transcripts added since the last ingest (one pass,

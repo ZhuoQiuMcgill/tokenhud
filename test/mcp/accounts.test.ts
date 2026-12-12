@@ -231,6 +231,36 @@ describe("Codex", () => {
   });
 });
 
+describe("Antigravity", () => {
+  const agyDir = (base: string) => {
+    const dir = join(base, ".gemini", "antigravity-cli");
+    mkdirSync(join(dir, "conversations"), { recursive: true });
+    return dir;
+  };
+
+  test("provider agy: this user's data dir, or the account used last", () => {
+    const m = machine();
+    const own = agyDir(m.home);
+    expect(resolveAccount({ provider: "agy" }, ctx(m))).toMatchObject({
+      root: { provider: "agy", label: "agy", path: own },
+      detectedVia: "default",
+    });
+    expect(resolveAccount({ account: "agy" }, ctx(m)).root.path).toBe(own);
+    expect(resolveAccount({ provider: "agy" }, ctx(m, {}, { agy: 5_000 }))).toMatchObject({
+      root: { label: "agy" },
+      detectedVia: "recent",
+    });
+    // Asking for the default account never lands on it.
+    expect(resolveAccount({}, ctx(m)).root.provider).toBe("claude");
+  });
+
+  test("none on this machine is an unknown account", () => {
+    const error = failure(() => resolveAccount({ provider: "agy" }, ctx(machine())));
+    expect(error.code).toBe("unknown_account");
+    expect(error.message).toBe("no Antigravity account is enabled on this machine");
+  });
+});
+
 describe("transcriptExists", () => {
   test("looks one project deep for <id>.jsonl", () => {
     const m = machine();

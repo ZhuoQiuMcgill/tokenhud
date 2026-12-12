@@ -10,6 +10,7 @@ import {
   type Rates,
   type Unpriced,
 } from "../../pricing/cost.ts";
+import { normalizeModel } from "../../pricing/normalize.ts";
 import type { Tier } from "../../pricing/schema.ts";
 import { bundledPricing, PriceTable } from "../../pricing/table.ts";
 import type { Period } from "../../query/periods.ts";
@@ -113,6 +114,19 @@ export interface ModelsVM {
 
 const PROVIDER_SOURCE: Readonly<Record<string, string>> = { claude: "anthropic", codex: "openai" };
 
+/**
+ * The pricing page a model's rates were read from: by the model itself where its id says
+ * whose it is (agy serves Google's, Anthropic's and OpenAI's), else by the provider of the
+ * accounts that used it.
+ */
+function sourceKey(model: string, provider: string): string {
+  const id = normalizeModel(model);
+  if (id.startsWith("gemini-")) return "google";
+  if (id.startsWith("claude-")) return "anthropic";
+  if (id.startsWith("gpt-")) return "openai";
+  return PROVIDER_SOURCE[provider.split("/")[0] as string] ?? "";
+}
+
 let bundledTable: PriceTable | undefined;
 
 /** The bundled table alone: a card that differs from it now is the user's override. */
@@ -177,7 +191,7 @@ export function rateCard(
   ) {
     source = { name: "pricing.overrides.json", checked: null };
   } else {
-    const s = file.sources[PROVIDER_SOURCE[provider.split("/")[0] as string] ?? ""];
+    const s = file.sources[sourceKey(model, provider)];
     source =
       s === undefined
         ? { name: "pricing.json", checked: null }

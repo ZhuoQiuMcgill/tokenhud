@@ -46,6 +46,16 @@ export interface TopModel extends Priced {
   /** How the model is written: `Opus 4.8` for `claude-opus-4-8`, other ids as they are. */
   readonly name: string;
   readonly tier: "standard" | "fast";
+  /** `tokens`, split as the Models view splits them: input, output, cache reads and writes. */
+  readonly input: number;
+  readonly output: number;
+  readonly cache: number;
+  /** The rates the model is billed at now, USD per 1M tokens; null when it has no price. */
+  readonly rates: {
+    readonly input: number;
+    readonly output: number;
+    readonly cacheRead: number;
+  } | null;
   readonly share: number;
   readonly status: PriceStatus;
 }
@@ -100,7 +110,8 @@ export interface LimitCard {
   /**
    * Windows limited to one model ("FABLE WEEKLY"), in the provider's order: `name` is the
    * model as the provider names it, lower-cased ("fable"). They limit that model alone, so
-   * the verdict and pace don't read them.
+   * the verdict and pace don't read them. agy's second model group has two such windows,
+   * named "claude 5h" and "claude wk".
    */
   readonly models: readonly { readonly name: string; readonly meter: LimitMeter }[];
   /**

@@ -122,7 +122,12 @@ describe.each([50, 60, 80, 105, 120])("--once --width %i", (width) => {
     for (const title of [" LIMITS", " SPEND", " ACTIVITY", " TOP MODELS", " LIMIT EVENTS"]) {
       expect(text).toContain(title);
     }
-    // A model with no price: "unpriced", its tokens beside it, and no share.
-    if (showCost) expect(text).toMatch(/Mystery 9 +unpriced +[\d.]+[KMB]? +—/);
+    // A model with no price: "unpriced" and no share, with its tokens before it (split
+    // into input, output and cache, each without a rate) or added up after it.
+    if (showCost) {
+      expect(text).toMatch(
+        /Mystery 9 +(?:(?:[\d.]+[KMB]? +(?:— +)?){3}unpriced|unpriced +[\d.]+[KMB]?) +—/,
+      );
+    }
   });
 });

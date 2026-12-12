@@ -8,6 +8,43 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see
 
 ## [Unreleased]
 
+### Added
+
+- **Antigravity (`agy`) accounts: usage and limits.** tokenhud finds `agy`'s data directory
+  (`~/.gemini/antigravity-cli`, and a Windows user's under WSL, labelled `agy-win`) and
+  shows it as an account of the provider `agy`, in every view, in `tokenhud json`
+  (`--provider agy`) and in the MCP tools.
+  - Usage is read from the conversations `agy` keeps there: per request, the model and its
+    input, output and cached tokens. They are SQLite files that `agy` may have open, so
+    tokenhud copies one to the system temp directory, reads the copy and deletes it; nothing
+    is written in `agy`'s directory. `agy` does not publish the format: this reads what
+    version 1.5 writes.
+  - Limits come from `agy usage --json`, run every 15 minutes. Antigravity keeps two pairs
+    of limits. The 5-hour and weekly limits of its Gemini models are the card's `5h` and
+    `week`, with the pace and its verdict; those of the Claude and GPT models it runs are
+    rows of their own, `claude 5h` and `claude wk`. A limit not drawn on yet shows 0 % and
+    no reset time.
+  - `agy_roots` in `config.json` adds a data directory kept elsewhere (usage only).
+- **Prices for Gemini 4 Carbon, Neon, Hydrogen and Argon**, from Google's Gemini API pricing
+  page of 2026-12-12, per million tokens:
+  - Gemini 4 Carbon and Gemini 4 Argon: $4/$20, cached input $0.20.
+  - Gemini 4 Neon: $3/$15, cached input $0.15.
+  - Gemini 4 Hydrogen: $1.50/$7.50, cached input $0.075.
+- **A price for OpenAI's GPT-6.3 Astra**, from OpenAI's pricing page of 2026-12-12: $8/$40
+  per million tokens, cached input $0.40; fast $16/$80; above 272K input tokens, input 2x
+  and output 1.5x.
+
+### Changed
+
+- **Top models show each model's input, output and cache tokens**, under a header, as the
+  Models view does, in place of one token total. On a screen of about 135 columns or more
+  each count has the `$/M` it is billed at beside it. The chart gives up columns to make
+  room, down to a plot 48 columns wide; with less room the bar goes first, then the rates,
+  and last the list is as it was: the cost, the tokens added up, the share and the bar.
+- **GPT-5.6 Sol is $5/$30 again from 2026-12-12** (fast $10/$60): OpenAI's pricing page of
+  that day no longer lists the lower price it had since 2026-08-21. Usage before that
+  keeps the price of its day.
+
 ## [0.1.8] - 2026-11-18
 
 ### Changed

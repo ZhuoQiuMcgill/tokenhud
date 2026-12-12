@@ -3,8 +3,7 @@ import { join } from "node:path";
 import type { Config } from "../config.ts";
 import {
   type DiscoverOptions,
-  discoverClaudeRoots,
-  discoverCodexRoots,
+  discoverRoots,
   isWsl,
   onWindowsDrive,
   type Root,
@@ -23,7 +22,7 @@ import { StoreCorrupt, StoreError } from "../store/errors.ts";
 import { type ImportOutcome, ImportSourceError, importCcUsage } from "../store/import-cc-usage.ts";
 import type { Store } from "../store/store.ts";
 import { CursorCache } from "./cursors.ts";
-import { listDir, statFiles, walk } from "./files.ts";
+import { JSONL_SUFFIX, listDir, SQLITE_SUFFIX, statFiles, walk } from "./files.ts";
 import {
   type ChangedEvent,
   codexSessionIndex,
@@ -45,6 +44,10 @@ import { defaultPoolSize } from "./pool.ts";
  *   so they are polled. A directory's mtime moves when an entry is added but not when a
  *   file is appended to, so each tick stats the root's directories plus its *hot* files
  *   (modified in the last 2 h): every 5 s, or every 2 s while a file is growing.
+ * - **agy roots:** polled the same way, wherever they are. A conversation is a SQLite file
+ *   whose write-ahead log is written many times a turn, and each read copies both (see
+ *   src/sources/agy.ts), tens of megabytes for a long conversation. So a conversation that
+ *   keeps changing is read at most every 10 s, where a watch would read it at every write.
  * - **Every root:** a full sweep every 60 s re-discovers roots and stats every transcript,
  *   which catches whatever a watch missed and old sessions that are resumed.
  * Passes run one at a time. An error in one is logged and the next runs as usual.
@@ -71,6 +74,8 @@ export interface LiveTiming {
   fastPollMs: number;
   hotMs: number;
   debounceMs: number;
+  /** The least time between two reads of one agy conversation that keeps changing. */
+  agyRereadMs: number;
 }
 
 export const DEFAULT_TIMING: LiveTiming = {
@@ -79,6 +84,7 @@ export const DEFAULT_TIMING: LiveTiming = {
   fastPollMs: 2_000,
   hotMs: 2 * 60 * 60 * 1000,
   debounceMs: 30,
+  agyRereadMs: 10_000,
 };
 
 export interface EngineOptions {
@@ -116,11 +122,19 @@ export interface EngineOptions {
   beforeWrite?: () => Promise<void>;
 }
 
-/** Transcript directories of a root: Claude's `projects`; Codex's active and archived sessions. */
+/**
+ * Transcript directories of a root: Claude's `projects`; Codex's active and archived
+ * sessions; agy's `conversations`.
+ */
 export function transcriptDirs(root: Root): string[] {
   return root.provider === "codex"
     ? [root.projects, join(root.path, "archived_sessions")]
     : [root.projects];
+}
+
+/** What a root's transcripts are named: `*.jsonl`, or agy's `*.db`. */
+export function transcriptSuffix(root: Pick<Root, "provider">): string {
+  return root.provider === "agy" ? SQLITE_SUFFIX : JSONL_SUFFIX;
 }
 
 /** The whole store is checked at most this often, before a backup. */
@@ -154,6 +168,8 @@ export class IngestEngine {
   /** Polled roots' directories and their last mtimes. */
   readonly #pollDirs = new Map<string, { root: Root; mtimeMs: number }>();
   readonly #hot = new Map<string, Hot>();
+  /** When a poll last read each hot agy conversation. */
+  readonly #agyReadAt = new Map<string, number>();
   /** Codex session id -> its rollouts, as of the last full pass. */
   #codexSessions: Record<string, string[]> = {};
   /** A backup is owed now, not just daily: after a key-scheme migration or a completed recovery. */
@@ -205,8 +221,7 @@ export class IngestEngine {
   /** Every discovered root, enabled or not, Claude first. */
   discover(): Root[] {
     const { config, discover } = this.#options;
-    const claude = discoverClaudeRoots(config, discover);
-    return [...claude, ...discoverCodexRoots(config, discover, claude)];
+    return discoverRoots(config, discover);
   }
 
   /** The roots the last full pass read: enabled, and of a provider tokenhud can parse. */
@@ -215,7 +230,11 @@ export class IngestEngine {
   }
 
   #polled(root: Root): boolean {
-    return this.#options.pollAll === true || (this.#wsl && onWindowsDrive(root));
+    return (
+      this.#options.pollAll === true ||
+      root.provider === "agy" ||
+      (this.#wsl && onWindowsDrive(root))
+    );
   }
 
   // ── durability ─────────────────────────────────────────────────────────────────
@@ -476,7 +495,7 @@ export class IngestEngine {
     const polledDirs: { dir: string; root: Root }[] = [];
     for (const root of this.#roots) {
       for (const dir of transcriptDirs(root)) {
-        const found = walk(dir);
+        const found = walk(dir, transcriptSuffix(root));
         for (const path of found.files) files.push({ path, root });
         if (this.#polled(root)) for (const d of found.dirs) polledDirs.push({ dir: d, root });
       }
@@ -622,7 +641,7 @@ export class IngestEngine {
     this.#dirty.clear();
     for (const root of this.#rescan) {
       for (const dir of transcriptDirs(root))
-        for (const path of walk(dir).files) files.set(path, { path, root });
+        for (const path of walk(dir, transcriptSuffix(root)).files) files.set(path, { path, root });
     }
     this.#rescan.clear();
     if (files.size === 0) return null;
@@ -667,6 +686,7 @@ export class IngestEngine {
       return false;
     }
     if (this.#pollDirs.size === 0 && this.#hot.size === 0) return false;
+    const polledAt = Date.now();
     const dirs = [...this.#pollDirs.keys()];
     const hot = [...this.#hot.keys()];
     const stats = await statFiles([...dirs, ...hot]);
@@ -680,14 +700,15 @@ export class IngestEngine {
       }
       if (st.mtimeMs === known.mtimeMs) continue;
       known.mtimeMs = st.mtimeMs;
-      const listing = listDir(dir);
+      const suffix = transcriptSuffix(known.root);
+      const listing = listDir(dir, suffix);
       for (const path of listing.files)
         if (!this.#hot.has(path)) dirty.set(path, { path, root: known.root });
       for (const sub of listing.dirs) {
         if (this.#pollDirs.has(sub)) continue;
         // A new directory may still be filling: list it again on the next tick (NaN never
         // equals an mtime), which then records an mtime taken before that listing.
-        const found = walk(sub);
+        const found = walk(sub, suffix);
         for (const d of found.dirs)
           this.#pollDirs.set(d, { root: known.root, mtimeMs: Number.NaN });
         for (const path of found.files) dirty.set(path, { path, root: known.root });
@@ -698,6 +719,12 @@ export class IngestEngine {
       const st = stats[dirs.length + k] ?? null;
       const entry = this.#hot.get(path) as Hot;
       if (st !== null && st.size === entry.size && st.mtimeMs === entry.mtimeMs) continue;
+      if (st !== null && entry.root.provider === "agy") {
+        // Still changing since its last read: left as it is, for a later tick to find.
+        const readAt = this.#agyReadAt.get(path) ?? Number.NEGATIVE_INFINITY;
+        if (polledAt - readAt < this.#timing.agyRereadMs) continue;
+        this.#agyReadAt.set(path, polledAt);
+      }
       grew ||= st === null || st.size !== entry.size;
       dirty.set(path, { path, root: entry.root, stat: st });
     }
@@ -717,6 +744,7 @@ export class IngestEngine {
     for (const f of files) {
       if (!f.stat || now - f.stat.mtimeMs >= this.#timing.hotMs) {
         this.#hot.delete(f.path);
+        this.#agyReadAt.delete(f.path);
         continue;
       }
       if (!this.#hot.has(f.path) && f.stat.size > 0) grew = true;
