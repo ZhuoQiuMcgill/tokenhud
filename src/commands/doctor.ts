@@ -51,7 +51,7 @@ import { Zone } from "../query/tz.ts";
 import { type ReleaseTarget, runnablePackages, targetById } from "../release.ts";
 import {
   discoverClaudeRoots,
-  discoverCodexRoots,
+  discoverRoots,
   isWsl,
   onWindowsDrive,
   type RootSource,
@@ -350,8 +350,7 @@ function sourcesSection(
   zone: Zone,
 ): DoctorReport["sources"] {
   const discover = { home, env };
-  const claude = discoverClaudeRoots(config, discover);
-  const roots = [...claude, ...discoverCodexRoots(config, discover, claude)];
+  const roots = discoverRoots(config, discover);
   const cache = cachePath(env, home);
   const summary = readCacheSummary(
     cache,
@@ -387,8 +386,7 @@ function sharedSection(
   zone: Zone,
 ): Pick<DoctorReport, "shared_accounts" | "kept_apart"> {
   const discover = { home, env };
-  const claude = discoverClaudeRoots(config, discover);
-  const roots = [...claude, ...discoverCodexRoots(config, discover, claude)];
+  const roots = discoverRoots(config, discover);
   const groups = new Limits({
     limitsPath: limitsPath(env, home),
     roots: () => roots,

@@ -314,6 +314,61 @@ describe("OpenAI cards of 2026-11-18", () => {
   });
 });
 
+describe("cards of 2026-12-12", () => {
+  const usd = (
+    model: string,
+    tokens: Partial<TokenCounts>,
+    when: string,
+    tier: Tier = "standard",
+  ) =>
+    computeCost(
+      { input: 0, output: 0, ...NO_CACHE, ...tokens },
+      table.rates(model, tier, at(when)),
+    );
+
+  test("GPT-6.3 Astra: standard and fast, as the page lists; its long context above 272K", () => {
+    expect(card("gpt-6.3-astra", "standard", "2026-12-12T07:00:00Z")).toEqual([8, 40, 0.4, 10]);
+    expect(card("gpt-6.3-astra", "fast", "2026-12-12T07:00:00Z")).toEqual([16, 80, 0.8, 20]);
+    // Above 272K: $16 in / $60 out; fast $32 / $120 (the page's long-context columns).
+    expect(usd("gpt-6.3-astra", { input: 300_000, output: 10_000 }, "2026-12-12T07:00:00Z")).toBe(
+      300_000 * (16 / 1e6) + 10_000 * (60 / 1e6),
+    );
+    expect(
+      usd("gpt-6.3-astra", { input: 300_000, output: 10_000 }, "2026-12-12T07:00:00Z", "fast"),
+    ).toBe(300_000 * (32 / 1e6) + 10_000 * (120 / 1e6));
+  });
+
+  test("GPT-5.6 Sol is $5/$30 again from the capture that first shows it", () => {
+    expect(card("gpt-5.6-sol", "standard", "2026-12-12T06:25:37Z")).toEqual([4, 20, 0.4, 5]);
+    expect(card("gpt-5.6-sol", "standard", "2026-12-12T06:25:38Z")).toEqual([5, 30, 0.5, 6.25]);
+    expect(card("gpt-5.6-sol", "fast", "2026-12-12T06:25:38Z")).toEqual([10, 60, 1, 12.5]);
+  });
+
+  test("the Gemini 4 models: input, output and cached input, as the page lists", () => {
+    const now = "2026-12-12T07:00:00Z";
+    expect(card("gemini-4-carbon", "standard", now)).toEqual([4, 20, 0.2, 4]);
+    expect(card("gemini-4-neon", "standard", now)).toEqual([3, 15, 0.15, 3]);
+    expect(card("gemini-4-hydrogen", "standard", now)).toEqual([1.5, 7.5, 0.075, 1.5]);
+    expect(card("gemini-4-argon", "standard", now)).toEqual([4, 20, 0.2, 4]);
+    // 2,000,000 input at $3, 1,000,000 output (thinking included) at $15, and 10,000,000
+    // cached input at $0.15: $6 + $15 + $1.50. No threshold: a long prompt costs the same.
+    expect(
+      usd("gemini-4-neon", { input: 2_000_000, output: 1_000_000, cacheRead: 10_000_000 }, now),
+    ).toBe(22.5);
+    // No priority tier is priced: a fast record has no price.
+    expect(table.rates("gemini-4-neon", "fast", at(now))).toBe("unpriced-tier");
+  });
+
+  test("a Gemini 4 cache write costs what input does, and 1.25x from 2027-01-12", () => {
+    const writes = { cacheCreation: 1_000_000 };
+    expect(usd("gemini-4-neon", writes, "2027-01-12T07:59:59Z")).toBe(3);
+    expect(usd("gemini-4-neon", writes, "2027-01-12T08:00:00Z")).toBe(3.75);
+    expect(usd("gemini-4-carbon", writes, "2027-01-12T08:00:00Z")).toBe(5);
+    expect(usd("gemini-4-hydrogen", writes, "2027-01-12T08:00:00Z")).toBe(1.875);
+    expect(usd("gemini-4-argon", writes, "2027-01-12T08:00:00Z")).toBe(5);
+  });
+});
+
 describe("tier fallback", () => {
   const t = at("2026-10-01T00:00:00Z");
 
@@ -473,11 +528,12 @@ describe("bundled pricing.json", () => {
     expect(datedClaude).toEqual(["claude-sonnet-5-5"]);
   });
 
-  test("names both providers' sources with the date checked", () => {
+  test("names every provider's source with the date checked", () => {
     const { sources } = bundledPricing();
     expect(sources.anthropic?.url).toBe(
       "https://platform.claude.com/docs/en/about-claude/pricing.md",
     );
+    expect(sources.google?.url).toBe("https://ai.google.dev/gemini-api/docs/pricing.md.txt");
     expect(sources.openai?.url).toBe("https://developers.openai.com/api/docs/pricing.md");
     for (const source of Object.values(sources))
       expect(source.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -496,7 +552,7 @@ describe("bundled pricing.json", () => {
         expect({ id, from, line }).toEqual({ id, from, line: expect.any(String) });
       }
     }
-    expect(boundaries).toBe(7);
+    expect(boundaries).toBe(12);
   });
 });
 
@@ -515,6 +571,8 @@ describe("what the query layer asks of a table", () => {
       at("2026-08-05T07:00:00Z"),
       at("2026-08-21T07:00:00Z"),
       at("2026-10-07T07:00:00Z"),
+      at("2026-12-12T06:25:38Z"),
+      at("2027-01-12T08:00:00Z"),
     ]);
     expect(new PriceTable({ "m-1": { input: 1, output: 2 } }).boundaries()).toEqual([]);
   });

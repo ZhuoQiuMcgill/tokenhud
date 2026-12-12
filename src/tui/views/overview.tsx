@@ -40,6 +40,7 @@ import type {
 } from "../vm/types.ts";
 import { ACTIVITY_WINDOWS, SPEND_PERIODS, VIEW_IDS } from "../vm/types.ts";
 import { costNote, costText, unpriced } from "./cells.ts";
+import { humanRate } from "./models.tsx";
 import { projectedForms } from "./projection.ts";
 import { type Section, type View, type ViewContext, withCommand } from "./types.ts";
 
@@ -68,6 +69,8 @@ const TOP_WIDTH = 38;
 const TOP_MAX_WIDTH = 56;
 /** The top models' table itself: at most this wide, unless its names need more. */
 const TOP_TABLE_WIDTH = 46;
+/** The narrowest plot the chart keeps so the top models' breakdown fits beside it. */
+const MIN_PLOT = 48;
 const AGENT_ROWS = 3;
 /** An agent line's project is cut to this many cells. */
 const PROJECT_WIDTH = 16;
@@ -775,18 +778,80 @@ function secondWidth(costs: boolean, showCost: boolean): number {
 }
 const TOKENS_CELLS = 6;
 const COST_CELLS = 9;
+/** A `$/M` rate's cells: `40.00`, `0.075`. */
+const RATE_CELLS = 5;
+const SHARE_CELLS = 4;
+/** Under the breakdown's header the share is as wide as its title. */
+const SHARE_TITLE_CELLS = 5;
+const BAR_CELLS = 6;
 
 /**
- * The top models' table: ranked by cost with each model's tokens beside it, or by tokens
- * (the chart shows tokens) with its cost beside them, unless costs are hidden. The share
- * and its bar are of the ranking's amount. The names keep their width (`min`): the bar,
- * then the share, then the second amount go before a name is cut.
+ * What the top models' table shows beside the names and the ranked amount:
+ * - `breakdown`: each model's input, output and cache tokens, as the Models view has them
+ *   (under a header, which names them), in place of its tokens added up;
+ * - `rates`: beside each of those, the `$/M` it is billed at;
+ * - `bar`: the share's bar.
+ */
+export interface TopShape {
+  readonly breakdown: boolean;
+  readonly rates: boolean;
+  readonly bar: boolean;
+}
+
+/** The table without the breakdown: names, the amount, the other amount, share and bar. */
+const PLAIN: TopShape = { breakdown: false, rates: false, bar: true };
+/** Richest first. Rates go before the breakdown they belong to; the bar before either. */
+const TOP_SHAPES: readonly TopShape[] = [
+  { breakdown: true, rates: true, bar: true },
+  { breakdown: true, rates: true, bar: false },
+  { breakdown: true, rates: false, bar: true },
+  { breakdown: true, rates: false, bar: false },
+  PLAIN,
+];
+
+const rate = (m: TopModel, of: (r: NonNullable<TopModel["rates"]>) => number) =>
+  m.rates === null ? "—" : humanRate(of(m.rates));
+
+/** The breakdown's columns, in order: each count, then (with `rates`) its `$/M`. */
+function breakdownColumns(shape: TopShape): Column<TopModel>[] {
+  const parts: [string, (m: TopModel) => number, (r: NonNullable<TopModel["rates"]>) => number][] =
+    [
+      ["input", (m) => m.input, (r) => r.input],
+      ["output", (m) => m.output, (r) => r.output],
+      ["cache", (m) => m.cache, (r) => r.cacheRead],
+    ];
+  return parts.flatMap(([title, count, of]): Column<TopModel>[] => [
+    { title, width: TOKENS_CELLS, align: "right", role: "tokens", text: (m) => tokens(count(m)) },
+    ...(shape.rates
+      ? [
+          {
+            title: "$/M",
+            width: RATE_CELLS,
+            align: "right",
+            role: "dim",
+            text: (m) => rate(m, of),
+          } satisfies Column<TopModel>,
+        ]
+      : []),
+  ]);
+}
+
+/**
+ * The top models' table: ranked by cost, or by tokens (the chart shows tokens) with each
+ * model's cost beside them, unless costs are hidden. The share and its bar are of the
+ * ranking's amount.
+ *
+ * With `shape.breakdown`, each model's input, output and cache tokens come before the
+ * amount, with their rates when `shape.rates`. Without it the table is the plain one: the
+ * tokens added up beside a cost, and the names keep their width (`min`) while the bar, then
+ * the share, then the second amount go before a name is cut.
  */
 function topColumns(
   costs: boolean,
   showCost: boolean,
   labels: readonly string[],
   rows: readonly TopModel[],
+  shape: TopShape,
 ) {
   const label = new Map(rows.map((m, i) => [m, labels[i] as string]));
   const cost = (width: number, drop?: number): Column<TopModel> => ({
@@ -806,34 +871,110 @@ function topColumns(
     ...(drop === undefined ? {} : { drop }),
   });
   const second = secondWidth(costs, showCost);
-  const columns: Column<TopModel>[] = [
-    {
-      title: "model",
-      width: "fill",
-      min: Math.max(0, ...labels.map((l) => textWidth(l))),
-      role: "fg",
-      text: (m) => label.get(m) ?? m.name,
-    },
-    costs ? cost(9) : tokenCount(9),
-    ...(second === 0 ? [] : [costs ? tokenCount(second, 1) : cost(second, 1)]),
-    {
-      title: "share",
-      width: 4,
-      align: "right",
-      role: "mute",
-      // No cost, so no share of it: "—", not a 0% that reads as no use.
-      text: (m) => (costs && unpriced(m) ? "—" : percent(m.share, 0)),
-      drop: 2,
-    },
-    { title: "", width: 6, role: costs ? "cost" : "tokens", bar: (m) => m.share, drop: 3 },
+  const name: Column<TopModel> = {
+    title: "model",
+    width: "fill",
+    min: Math.max(0, ...labels.map((l) => textWidth(l))),
+    role: "fg",
+    text: (m) => label.get(m) ?? m.name,
+  };
+  const share = (drop?: number): Column<TopModel> => ({
+    title: "share",
+    width: SHARE_CELLS,
+    align: "right",
+    role: "mute",
+    // No cost, so no share of it: "—", not a 0% that reads as no use.
+    text: (m) => (costs && unpriced(m) ? "—" : percent(m.share, 0)),
+    ...(drop === undefined ? {} : { drop }),
+  });
+  const bar = (drop?: number): Column<TopModel> => ({
+    title: "",
+    width: BAR_CELLS,
+    role: costs ? "cost" : "tokens",
+    bar: (m) => m.share,
+    ...(drop === undefined ? {} : { drop }),
+  });
+  if (!shape.breakdown) {
+    return [
+      name,
+      costs ? cost(9) : tokenCount(9),
+      ...(second === 0 ? [] : [costs ? tokenCount(second, 1) : cost(second, 1)]),
+      share(2),
+      bar(3),
+    ];
+  }
+  return [
+    name,
+    ...breakdownColumns(shape),
+    // The counts add up to the tokens, so only a ranking by tokens repeats them.
+    ...(costs ? [cost(9)] : [tokenCount(9), ...(showCost ? [cost(COST_CELLS)] : [])]),
+    share(),
+    ...(shape.bar ? [bar()] : []),
   ];
-  return columns;
+}
+
+/** The cells `shape`'s table needs whole: margin, names, every column and the gaps. */
+function shapeNeeds(
+  models: readonly TopModel[],
+  costs: boolean,
+  showCost: boolean,
+  shape: TopShape,
+): number {
+  const amountCells = amountWidth(models, costs);
+  const widestName = Math.max(0, ...fitLabels(models, 999).map((l) => textWidth(l)));
+  const second = secondWidth(costs, showCost);
+  if (!shape.breakdown) {
+    return 1 + widestName + 1 + amountCells + (second === 0 ? 0 : 1 + second) + 1 + SHARE_CELLS + 7;
+  }
+  const widest = (texts: string[], least: number) =>
+    Math.max(least, ...texts.map((t) => textWidth(t)));
+  let cells = 1 + widestName;
+  for (const col of breakdownColumns(shape)) {
+    cells +=
+      1 +
+      widest(
+        models.map((m) => col.text?.(m) ?? ""),
+        col.width as number,
+      );
+  }
+  cells += 1 + amountCells;
+  if (!costs && showCost)
+    cells +=
+      1 +
+      widest(
+        models.map((m) => costText(m).text),
+        COST_CELLS,
+      );
+  cells += 1 + SHARE_TITLE_CELLS;
+  return cells + (shape.bar ? 1 + BAR_CELLS : 0);
+}
+
+/**
+ * The richest table that fits `room` cells: the breakdown with its rates and the bar, then
+ * without the bar, without the rates, without both, and last the plain table (which fits
+ * anywhere: its own columns give way). Rates are prices, so they go with the costs. With no
+ * models there is nothing to break down.
+ */
+export function topShape(
+  models: readonly TopModel[],
+  costs: boolean,
+  showCost: boolean,
+  room: number,
+): TopShape {
+  if (models.length === 0) return PLAIN;
+  return (
+    TOP_SHAPES.find(
+      (shape) => (showCost || !shape.rates) && shapeNeeds(models, costs, showCost, shape) <= room,
+    ) ?? PLAIN
+  );
 }
 
 /**
  * The top models' table at screen `width`: its first amount's cells, the cells it needs
  * whole (margin, names, both amounts, share and bar, a gap between each), and the width of
- * its panel when it sits beside the chart. Exported for the tests' number checks.
+ * its panel when it sits beside the chart. The panel takes what its richest table needs
+ * while the chart keeps a 48-column plot (24 h at half hours); the plain table takes what
+ * a 96-column plot leaves, as before. Exported for the tests' number checks.
  */
 export function topLayout(
   models: readonly TopModel[],
@@ -842,13 +983,12 @@ export function topLayout(
   width: number,
 ): { amountCells: number; needs: number; width: number } {
   const amountCells = amountWidth(models, costs);
-  const widestName = Math.max(0, ...fitLabels(models, 999).map((l) => textWidth(l)));
-  const second = secondWidth(costs, showCost);
-  const needs = 1 + widestName + 1 + amountCells + (second === 0 ? 0 : 1 + second) + 1 + 4 + 1 + 6;
-  const panel = Math.max(
-    TOP_WIDTH,
-    Math.min(TOP_MAX_WIDTH, Math.max(needs, width - 2 - (CHART_LABEL_WIDTH + 1 + 96))),
-  );
+  const besideChart = (plot: number) => width - 2 - (CHART_LABEL_WIDTH + 1 + plot);
+  const shape = topShape(models, costs, showCost, besideChart(MIN_PLOT));
+  const needs = shapeNeeds(models, costs, showCost, shape);
+  const panel = shape.breakdown
+    ? Math.max(TOP_WIDTH, needs)
+    : Math.max(TOP_WIDTH, Math.min(TOP_MAX_WIDTH, Math.max(needs, besideChart(96))));
   return { amountCells, needs, width: panel };
 }
 
@@ -886,8 +1026,11 @@ function activitySections(
   const models = costs ? ranked.byCost : ranked.byTokens;
   const beside = ctx.bp === "wide";
   // The panel's width from every window's models, so the chart keeps its width on `a`/`d`.
-  const { amountCells, needs: topNeeds } = topLayout(models, costs, ctx.showCost, ctx.width);
+  const { amountCells } = topLayout(models, costs, ctx.showCost, ctx.width);
   const topWidth = topPanelWidth(vm, costs, ctx.showCost, ctx.width);
+  // The table the panel (or, below the chart, the screen) has room for.
+  const shape = topShape(models, costs, ctx.showCost, beside ? topWidth : ctx.width);
+  const topNeeds = shapeNeeds(models, costs, ctx.showCost, shape);
   const chartWidth = beside ? ctx.width - topWidth - 2 : ctx.width;
   const plotted = fitBuckets(
     costs ? series.cost : series.tokens,
@@ -917,7 +1060,8 @@ function activitySections(
     ACTIVITY_WINDOWS.indexOf(state.window),
     chartWidth,
   );
-  const topRows = Math.max(1, models.length);
+  // The breakdown's columns need their header; the plain table's speak for themselves.
+  const topRows = Math.max(1, models.length) + (shape.breakdown ? 1 : 0);
   const chart = (height: number) => (
     <box flexDirection="column" width={chartWidth} height={height} flexShrink={0}>
       <Lines theme={ctx.theme} lines={[header]} />
@@ -953,11 +1097,11 @@ function activitySections(
           />
         ) : (
           <Table
-            columns={topColumns(costs, ctx.showCost, labels, models)}
+            columns={topColumns(costs, ctx.showCost, labels, models, shape)}
             rows={models}
             theme={ctx.theme}
-            header={false}
-            height={Math.min(height - 1, models.length)}
+            header={shape.breakdown}
+            height={Math.min(height - 1, topRows)}
             // Wider would push the numbers far from the names.
             width={tableWidth}
             marginLeft={1}

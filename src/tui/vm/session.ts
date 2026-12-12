@@ -15,12 +15,12 @@ import type { PriceTable } from "../../pricing/table.ts";
 import { UsageQueries } from "../../query/engine.ts";
 import { Zone } from "../../query/tz.ts";
 import {
-  discoverClaudeRoots,
-  discoverCodexRoots,
+  discoverRoots as discoverEveryRoot,
   expandPath,
   isWsl,
   type Root,
   rootIdentity,
+  rootsKey,
 } from "../../sources/roots.ts";
 import { emptyStoreDatabase, openStoreReader } from "../../store/store.ts";
 import type { AccountSources } from "./accounts.ts";
@@ -110,8 +110,7 @@ export function readStoreAccounts(db: Database): StoreAccount[] {
 }
 
 export function discoverRoots(config: Config, discover: VmStart["discover"]): Root[] {
-  const claude = discoverClaudeRoots(config, discover);
-  return [...claude, ...discoverCodexRoots(config, discover, claude)];
+  return discoverEveryRoot(config, discover);
 }
 
 /**
@@ -159,7 +158,7 @@ export function rootInfos(
 ): RootInfo[] {
   return roots.map((root) => {
     const group = groups.get(root.identity);
-    const entries = root.provider === "claude" ? config.claude_roots : config.codex_roots;
+    const entries = config[rootsKey(root.provider)];
     // By identity, as discovery applies entries: `~/.claude` and its absolute path match.
     const index = entries.findIndex((e) => rootIdentity(e.path, home) === root.identity);
     return {

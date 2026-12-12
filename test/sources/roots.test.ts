@@ -7,9 +7,12 @@ import {
   type DiscoverOptions,
   dedupeLabel,
   deriveLabel,
+  discoverAgyRoots,
   discoverClaudeRoots,
   discoverCodexRoots,
+  discoverRoots,
   rootIdentity,
+  rootsKey,
 } from "../../src/sources/roots.ts";
 import vectors from "../fixtures/sources/identity-vectors.json";
 import { guard } from "../guard.ts";
@@ -344,6 +347,101 @@ describe("globbed roots", () => {
       "claude-win",
     ]);
     expect(discoverClaudeRoots(cfg(), env("")).map((r) => r.label)).toEqual(["personal"]);
+  });
+});
+
+describe("agy discovery", () => {
+  const agyRoot = (base: string) => {
+    const root = join(base, ".gemini", "antigravity-cli");
+    mkdirSync(join(root, "conversations"), { recursive: true });
+    return root;
+  };
+
+  test("no data dir, no account: unlike the other providers' default roots", () => {
+    const home = join(tempDir(), "home");
+    mkdirSync(join(home, ".gemini"), { recursive: true });
+    expect(discoverAgyRoots(cfg(), opts(home), [])).toEqual([]);
+    expect(discoverRoots(cfg(), opts(home)).map((r) => [r.provider, r.label])).toEqual([
+      ["claude", "personal"],
+      ["codex", "codex"],
+    ]);
+  });
+
+  test("~/.gemini/antigravity-cli is the account `agy`, its conversations the transcripts", () => {
+    const home = join(tempDir(), "home");
+    const root = agyRoot(home);
+    const roots = discoverRoots(cfg(), opts(home));
+    expect(roots.map((r) => [r.provider, r.label, r.source])).toEqual([
+      ["claude", "personal", "auto"],
+      ["codex", "codex", "auto"],
+      ["agy", "agy", "auto"],
+    ]);
+    const agy = roots[2];
+    expect(agy).toMatchObject({
+      path: root,
+      projects: join(root, "conversations"),
+      enabled: true,
+      labelExplicit: false,
+      identity: rootIdentity(root, home),
+    });
+  });
+
+  test("under WSL each Windows user's data dir, labelled agy-win", () => {
+    const base = tempDir();
+    const home = join(base, "home");
+    const users = join(base, "Users");
+    agyRoot(join(users, "someone"));
+    mkdirSync(join(users, "Public", ".gemini"), { recursive: true });
+    const windows = discoverAgyRoots(cfg(), opts(home, {}, users), []);
+    expect(windows.map((r) => [r.label, r.source])).toEqual([["agy-win", "wsl"]]);
+    // With a Linux agy as well: both accounts.
+    agyRoot(home);
+    const both = discoverAgyRoots(cfg(), opts(home, {}, users), []);
+    expect(both.map((r) => [r.label, r.source])).toEqual([
+      ["agy", "auto"],
+      ["agy-win", "wsl"],
+    ]);
+  });
+
+  test("config agy_roots: another data dir, a label for the default one, and switching it off", () => {
+    const base = tempDir();
+    const home = join(base, "home");
+    const root = agyRoot(home);
+    const other = join(base, "copied");
+    mkdirSync(join(other, "conversations"), { recursive: true });
+    const roots = discoverAgyRoots(
+      cfg({
+        agy_roots: [
+          { path: root, label: "antigravity" },
+          { path: other },
+          { path: join(base, "missing") },
+        ],
+      }),
+      opts(home),
+      [],
+    );
+    expect(roots.map((r) => [r.label, r.source, r.labelExplicit])).toEqual([
+      ["antigravity", "auto", true],
+      ["copied", "config", false],
+    ]);
+    const off = discoverAgyRoots(cfg({ disabled_roots: [root] }), opts(home), []);
+    expect(off.map((r) => r.enabled)).toEqual([false]);
+  });
+
+  test("labels are reserved against `all` and the other providers' accounts", () => {
+    const home = join(tempDir(), "home");
+    agyRoot(home);
+    const claude = discoverClaudeRoots(
+      cfg({ claude_roots: [{ path: join(home, ".claude"), label: "agy" }] }),
+      opts(home),
+    );
+    expect(discoverAgyRoots(cfg(), opts(home), claude).map((r) => r.label)).toEqual(["agy-2"]);
+  });
+
+  test("each provider's roots are declared under its own config key", () => {
+    expect(rootsKey("claude")).toBe("claude_roots");
+    expect(rootsKey("codex")).toBe("codex_roots");
+    expect(rootsKey("agy")).toBe("agy_roots");
   });
 });
 

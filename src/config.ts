@@ -54,7 +54,9 @@ export interface Config {
   time_zone: string;
   claude_roots: RootEntry[];
   codex_roots: RootEntry[];
-  /** Root paths (either provider) the user switched off. */
+  /** Antigravity CLI data dirs (new in tokenhud; cc-usage had no such provider). */
+  agy_roots: RootEntry[];
+  /** Root paths (any provider) the user switched off. */
   disabled_roots: string[];
   /**
    * Root identities shown for history only: no limits are fetched for them (an account
@@ -85,6 +87,7 @@ export function defaultConfig(): Config {
     time_zone: SYSTEM_TIME_ZONE,
     claude_roots: [],
     codex_roots: [],
+    agy_roots: [],
     disabled_roots: [],
     history_only_roots: [],
     same_account: [],
@@ -175,6 +178,7 @@ export function validateConfig(raw: unknown): Config {
   }
   config.claude_roots = sanitizeRoots(raw.claude_roots);
   config.codex_roots = sanitizeRoots(raw.codex_roots);
+  config.agy_roots = sanitizeRoots(raw.agy_roots);
   config.disabled_roots = strings(raw.disabled_roots);
   config.history_only_roots = strings(raw.history_only_roots);
   config.same_account = identityLists(raw.same_account, false);

@@ -182,10 +182,19 @@ export function limitCard(
     const w = windows.find((x) => x.window_s === seconds);
     return w === undefined ? null : meterOf(w);
   };
-  const models = signedIn.flatMap((w) => {
+  const scoped = signedIn.flatMap((w) => {
     const scope = windowScope(limits.account.provider, w);
-    return scope === null ? [] : [{ name: scope.toLowerCase(), meter: meterOf(w) }];
+    return scope === null ? [] : [{ scope: scope.toLowerCase(), window: w }];
   });
+  // A scope with several windows (agy's other model group has a 5-hour and a weekly one)
+  // names each by its first model and its length: "claude 5h", "claude wk".
+  const shared = (scope: string) => scoped.filter((s) => s.scope === scope).length > 1;
+  const span = (w: LimitWindow) =>
+    w.window_s === FIVE_HOURS_S ? "5h" : w.window_s === WEEK_S ? "wk" : w.label.toLowerCase();
+  const models = scoped.map(({ scope, window }) => ({
+    name: shared(scope) ? `${scope.split("/")[0]} ${span(window)}` : scope,
+    meter: meterOf(window),
+  }));
   const members = limits.group?.members ?? [{ id: limits.account.id, label: limits.account.label }];
   const stored = members.map((m) => byIdentity.get(m.id));
   const accts = stored.flatMap((a) => (a === undefined ? [] : [a.id]));
@@ -228,6 +237,13 @@ function topModels(ctx: ComputeContext, window: ActivityWindow): TopModels {
       model: m.model,
       name: modelName(m.model),
       tier: m.tier,
+      input: m.usage.tokens.input,
+      output: m.usage.tokens.output,
+      cache: m.usage.tokens.cacheRead + m.usage.tokens.cacheWrite,
+      rates:
+        m.rates === null
+          ? null
+          : { input: m.rates.input, output: m.rates.output, cacheRead: m.rates.cacheRead },
       share: m.share,
       status: m.status,
     }),

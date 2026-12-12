@@ -6,9 +6,13 @@
       "url": "https://platform.claude.com/docs/en/about-claude/pricing.md",
       "checked": "2026-11-09"
     },
+    "google": {
+      "url": "https://ai.google.dev/gemini-api/docs/pricing.md.txt",
+      "checked": "2026-12-12"
+    },
     "openai": {
       "url": "https://developers.openai.com/api/docs/pricing.md",
-      "checked": "2026-11-18"
+      "checked": "2026-12-12"
     }
   },
   "models": {
@@ -57,6 +61,48 @@
       "long_context_counts_cache_writes": true
     },
     "claude-haiku-4-5": { "input": 1, "output": 5 },
+    "gemini-4-carbon": {
+      "periods": [
+        { "from": null, "card": { "input": 4, "output": 20, "cache_read": 0.2, "cache_write": 4 } },
+        {
+          "from": "2027-01-12T08:00:00Z",
+          "card": { "input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5 }
+        }
+      ]
+    },
+    "gemini-4-neon": {
+      "periods": [
+        {
+          "from": null,
+          "card": { "input": 3, "output": 15, "cache_read": 0.15, "cache_write": 3 }
+        },
+        {
+          "from": "2027-01-12T08:00:00Z",
+          "card": { "input": 3, "output": 15, "cache_read": 0.15, "cache_write": 3.75 }
+        }
+      ]
+    },
+    "gemini-4-hydrogen": {
+      "periods": [
+        {
+          "from": null,
+          "card": { "input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write": 1.5 }
+        },
+        {
+          "from": "2027-01-12T08:00:00Z",
+          "card": { "input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write": 1.875 }
+        }
+      ]
+    },
+    "gemini-4-argon": {
+      "periods": [
+        { "from": null, "card": { "input": 4, "output": 20, "cache_read": 0.2, "cache_write": 4 } },
+        {
+          "from": "2027-01-12T08:00:00Z",
+          "card": { "input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5 }
+        }
+      ]
+    },
     "gpt-6-astra": {
       "input": 10,
       "output": 50,
@@ -175,6 +221,26 @@
               "output": 40,
               "cache_read": 0.8,
               "cache_write": 10,
+              "long_context_input_multiplier": 2,
+              "long_context_output_multiplier": 1.5
+            }
+          }
+        },
+        {
+          "from": "2026-12-12T06:25:38Z",
+          "card": {
+            "input": 5,
+            "output": 30,
+            "cache_read": 0.5,
+            "cache_write": 6.25,
+            "long_context_threshold": 272000,
+            "long_context_input_multiplier": 2,
+            "long_context_output_multiplier": 1.5,
+            "fast": {
+              "input": 10,
+              "output": 60,
+              "cache_read": 1,
+              "cache_write": 12.5,
               "long_context_input_multiplier": 2,
               "long_context_output_multiplier": 1.5
             }
@@ -365,6 +431,23 @@
         "output": 10,
         "cache_read": 0.1,
         "cache_write": 2.5,
+        "long_context_input_multiplier": 2,
+        "long_context_output_multiplier": 1.5
+      }
+    },
+    "gpt-6.3-astra": {
+      "input": 8,
+      "output": 40,
+      "cache_read": 0.4,
+      "cache_write": 10,
+      "long_context_threshold": 272000,
+      "long_context_input_multiplier": 2,
+      "long_context_output_multiplier": 1.5,
+      "fast": {
+        "input": 16,
+        "output": 80,
+        "cache_read": 0.8,
+        "cache_write": 20,
         "long_context_input_multiplier": 2,
         "long_context_output_multiplier": 1.5
       }

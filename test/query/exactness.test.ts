@@ -5,7 +5,9 @@
 // months at millisecond edges, and account and provider filters. The bundled table's
 // Claude Haiku 5.5 has a threshold below the partial index's that counts cache writes. A
 // second price table adds a price change in the middle of an hour, which the bundled table
-// never has, and a low threshold that counts input and cache reads only.
+// never has, and a low threshold that counts input and cache reads only. A few rows after
+// the synthetic span sit on both sides of the two boundaries dated after it: GPT-5.6 Sol's
+// of December 2026 and the Gemini 4 cache-write rate of January 2027 (an agy account's).
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
@@ -25,6 +27,50 @@ guard();
 
 const FROM = Date.parse("2026-06-01T00:00:00Z");
 const TO = Date.parse("2026-11-01T00:00:00Z");
+/** The queries' ranges end here: after the late rows. */
+const QUERY_TO = Date.parse("2027-02-01T00:00:00Z");
+const AGY = { provider: "agy", identity: "fake-agy-identity-1", label: "agy-one" } as const;
+
+/**
+ * Rows within three days of each boundary dated after `TO`, on both sides of it: Codex rows
+ * of gpt-5.6-sol around 2026-12-12T06:25:38Z, and agy rows of every Gemini 4 model, with
+ * cache writes (the rate that changes), around 2027-01-12T08:00:00Z.
+ */
+function lateRows(): UsageRow[] {
+  const rnd = prng(99);
+  const int = (lo: number, hi: number) => lo + Math.floor(rnd() * (hi - lo + 1));
+  const sets = [
+    { account: ACCOUNTS[3], models: ["gpt-5.6-sol"], at: "2026-12-12T06:25:38Z" },
+    {
+      account: AGY,
+      models: ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-argon"],
+      at: "2027-01-12T08:00:00Z",
+    },
+  ];
+  const out: UsageRow[] = [];
+  let key = 0x7777_0000_0000n;
+  for (const { account, models, at } of sets) {
+    for (const model of models) {
+      for (let i = 0; i < 300; i++) {
+        key += BigInt(int(1, 1_000_003)) * 7919n;
+        out.push({
+          key: BigInt.asIntN(64, key * 0x9e3779b97f4a7c15n),
+          ...account,
+          ts: Date.parse(at) + int(-3 * DAY, 3 * DAY),
+          model,
+          inp: int(0, 2_000),
+          outp: int(0, 8_000),
+          cr: int(0, 200_000),
+          cc: int(0, 20_000),
+          e5: null,
+          e1: null,
+          tier: 0,
+        });
+      }
+    }
+  }
+  return out;
+}
 const ZONES = ["UTC", "America/Toronto", "Asia/Kolkata", "Asia/Kathmandu", "Australia/Adelaide"];
 const KINDS = ["totals", "model", "account", "day", "week", "month", "activity"] as const;
 const DAY = 86_400_000;
@@ -35,7 +81,9 @@ let path: string;
 // Writing 200k rows through the rollup triggers takes about 1 s here and over 5 s (Bun's
 // default hook timeout) on CI's Windows runners.
 beforeAll(() => {
-  rows = syntheticRows({ rows: 200_000, from: FROM, to: TO, seed: 6 }).sort((a, b) => a.ts - b.ts);
+  rows = [...syntheticRows({ rows: 200_000, from: FROM, to: TO, seed: 6 }), ...lateRows()].sort(
+    (a, b) => a.ts - b.ts,
+  );
   path = join(tempDir(), "tokenhud.db");
   const store = openStore(path);
   for (let i = 0; i < rows.length; i += 50_000) store.upsert(rows.slice(i, i + 50_000));
@@ -157,7 +205,7 @@ function runQueries(table: PriceTable, count: number, seed: number) {
   let engine = new UsageQueries(reader, table, { tz: "UTC" });
   const accounts = engine.accountList();
   const ids = new Map<string, number>();
-  for (const a of ACCOUNTS) {
+  for (const a of [...ACCOUNTS, AGY]) {
     const id = accounts.find((x) => x.label === a.label)?.id;
     if (id !== undefined) ids.set(a.identity, id);
   }
@@ -176,12 +224,12 @@ function runQueries(table: PriceTable, count: number, seed: number) {
     // Every 50th query starts cold: a fresh engine loads and prices hours again.
     if (q % 50 === 49) engine = new UsageQueries(reader, table, { tz: "UTC" });
     const length = Math.round(Math.exp(Math.log(60_000) + rnd() * Math.log((120 * DAY) / 60_000)));
-    const from = FROM - DAY + Math.floor(rnd() * (TO - FROM + DAY - length));
+    const from = FROM - DAY + Math.floor(rnd() * (QUERY_TO - FROM + DAY - length));
     const range = { from, to: from + length };
     const tz = pick(ZONES);
     const filter = rnd();
     const chosen = filter < 0.6 ? null : filter < 0.85 ? accounts.filter(() => rnd() < 0.5) : null;
-    const provider = filter >= 0.85 ? pick(["claude", "codex"]) : null;
+    const provider = filter >= 0.85 ? pick(["claude", "codex", "agy"]) : null;
     const args = {
       range,
       tz,

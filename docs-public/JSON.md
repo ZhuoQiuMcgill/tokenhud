@@ -39,7 +39,7 @@ tokenhud json accounts [--period P] [--tz ZONE] [--refresh]
 | `--since`, `--until` | A custom period. `YYYY-MM-DD` is local midnight in `--tz`; as `--until` it includes that day. Otherwise an ISO-8601 instant with `Z` or an offset. Nothing before 1970. `--until` defaults to now. Either one implies `--period custom`. |
 | `--group-by` | `model`, `account`, `day`, `week`, `month` (`usage` only) |
 | `--account` | A label (case-insensitive) or an id; repeatable |
-| `--provider` | `claude` or `codex`; repeatable |
+| `--provider` | `claude`, `codex` or `agy`; repeatable |
 | `--tz` | An IANA zone; default the config's `time_zone` (`config.json`), else the system zone (`TZ` is honoured) |
 | `--refresh` | First run one incremental ingest pass (what the transcripts added since the last one), under the single-writer ingest lock. Skipped, with a warning, while another tokenhud process holds the lock and keeps the store current; a pass that could not store anything is a warning too |
 

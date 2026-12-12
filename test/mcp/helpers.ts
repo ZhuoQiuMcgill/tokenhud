@@ -14,7 +14,7 @@ import { serveTools, type Wiring, type WiringOptions, wireTools } from "../../sr
 import type { WaitClock } from "../../src/mcp/wait.ts";
 import { storePath } from "../../src/paths.ts";
 import { Zone } from "../../src/query/tz.ts";
-import { discoverClaudeRoots, discoverCodexRoots, type Root } from "../../src/sources/roots.ts";
+import { discoverRoots, type Root } from "../../src/sources/roots.ts";
 import { openStore, type UsageRow } from "../../src/store/store.ts";
 import { removeTempDir } from "../temp.ts";
 
@@ -90,9 +90,7 @@ export function envOf(m: Machine): Record<string, string> {
 
 /** Every root of `m` as discovery finds it under `env`. */
 export function rootsOf(m: Machine, env: Env = m.env): Root[] {
-  const options = { home: m.home, env, wslUsersDir: null };
-  const claude = discoverClaudeRoots(defaultConfig(), options);
-  return [...claude, ...discoverCodexRoots(defaultConfig(), options, claude)];
+  return discoverRoots(defaultConfig(), { home: m.home, env, wslUsersDir: null });
 }
 
 export function rootNamed(m: Machine, label: string): Root {

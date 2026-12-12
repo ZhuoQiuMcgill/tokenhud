@@ -1,4 +1,4 @@
-// No test can run the real `claude` or `codex` (T15). The test guard (test/guard.ts) puts
+// No test can run the real `claude`, `codex` or `agy` (T15). The test guard (test/guard.ts) puts
 // stub clients first on PATH and gives every Worker and child its env, and the product
 // refuses any client outside the test temp root while TOKENHUD_TEST is set, or in
 // `bun test`'s own thread without the guard. Every attempt is recorded and fails the test
@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { symlinkSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { fetchAgyLimits } from "../../src/limits/agy.ts";
 import { fetchClaudeLimits } from "../../src/limits/claude.ts";
 import { findOnPath, RefusedClient, refuseRealClient } from "../../src/limits/clients.ts";
 import { codexExecutable, runCodexRpc } from "../../src/limits/codex.ts";
@@ -66,7 +67,7 @@ describe("the stub clients", () => {
   });
 
   test("spawning claude from a test hits the stub, which fails loudly", () => {
-    for (const name of ["claude", "codex"]) {
+    for (const name of ["claude", "codex", "agy"]) {
       const run = Bun.spawnSync([findOnPath(name) as string, "--print"], { stderr: "pipe" });
       expect(run.exitCode).toBe(97);
       expect(run.stderr.toString()).toContain(`real ${name} spawned from a test`);
@@ -82,6 +83,13 @@ describe("the stub clients", () => {
     );
     expect(error).toBeInstanceOf(Error);
     expect(takeSpawned()).toEqual(["claude"]);
+  });
+
+  test("an agy usage read with no executable given reaches only the stub", async () => {
+    const error = await fetchAgyLimits({ path: tempDir() }).catch((e) => e);
+    expect(error).toBeInstanceOf(Error);
+    // On a Windows machine with agy installed, its agy.exe is found first, and refused.
+    expect(takeSpawned().join()).toMatch(/^agy(\.exe \(refused\))?$/);
   });
 
   test("an app-server read with no executable given reaches only the stub", async () => {

@@ -20,17 +20,26 @@ import { nodeRealpathFs, pyExpandUser, pyNormPath, pyRealpath, type RealpathFs }
  * Codex mirrors it with `~/.codex` (label `codex`), `$CODEX_HOME`, `codex_roots` and, under
  * WSL, `/mnt/c/Users/<user>/.codex*`. Explicit sources come before the globbed ones, so a
  * configured label wins for a root found both ways.
+ *
+ * Antigravity's CLI (`agy`) keeps one data dir per OS user, `~/.gemini/antigravity-cli`
+ * (label `agy`), with no variable that moves it: that root is listed only when it exists,
+ * then config `agy_roots` and, under WSL, `/mnt/c/Users/<user>/.gemini/antigravity-cli`
+ * (label `agy-win`).
  */
 
-export type Provider = "claude" | "codex";
+export type Provider = "claude" | "codex" | "agy";
 
 /** How a root was found: the default dir, the env override, config, `~/.claude-*`, or the Windows side under WSL. */
 export type RootSource = "auto" | "env" | "config" | "home" | "wsl";
 
 export const CLAUDE_PROVIDER: Provider = "claude";
 export const CODEX_PROVIDER: Provider = "codex";
+export const AGY_PROVIDER: Provider = "agy";
+/** Every provider, in the order their accounts are listed. */
+export const PROVIDERS: readonly Provider[] = [CLAUDE_PROVIDER, CODEX_PROVIDER, AGY_PROVIDER];
 export const DEFAULT_LABEL = "personal";
 export const CODEX_ACCOUNT = "codex";
+export const AGY_ACCOUNT = "agy";
 const ALL_SCOPE = "all";
 const CLAUDE_RESERVED: readonly string[] = [CODEX_ACCOUNT, ALL_SCOPE];
 
@@ -45,7 +54,10 @@ export interface Root {
   labelExplicit: boolean;
   /** The config dir as discovered: `~` expanded and normalised, symlinks not resolved. */
   path: string;
-  /** Where the transcripts live: `<path>/projects` (Claude) or `<path>/sessions` (Codex). */
+  /**
+   * Where the transcripts live: `<path>/projects` (Claude), `<path>/sessions` (Codex) or
+   * `<path>/conversations` (agy).
+   */
   projects: string;
   source: RootSource;
   enabled: boolean;
@@ -217,6 +229,20 @@ function wslDirs(usersDir: string | null, prefix: string, platform: NodeJS.Platf
   );
 }
 
+/** `<users>/<user>/<path>` for every Windows user that has that directory, users sorted. */
+function wslFixedDirs(usersDir: string | null, path: string, platform: NodeJS.Platform): string[] {
+  if (usersDir === null) return [];
+  let users: string[];
+  try {
+    users = readdirSync(usersDir).sort(byCodePoint);
+  } catch {
+    return [];
+  }
+  return users
+    .map((user) => joinPath(joinPath(usersDir, user, platform), path, platform))
+    .filter(isDir);
+}
+
 interface Candidate {
   path: string;
   source: RootSource;
@@ -224,17 +250,32 @@ interface Candidate {
   enabled: boolean | null;
 }
 
+/** The config key that lists a provider's roots declared by hand. */
+export type RootsKey = "claude_roots" | "codex_roots" | "agy_roots";
+
+export function rootsKey(provider: string): RootsKey {
+  return provider === "claude" ? "claude_roots" : provider === "agy" ? "agy_roots" : "codex_roots";
+}
+
 interface ProviderSpec {
   provider: Provider;
+  /** The default root under home; `/` separates its parts. */
   defaultName: string;
   defaultLabel: string;
-  envVar: string;
-  configKey: "claude_roots" | "codex_roots";
+  /** The variable that names another root, or null when the client has none. */
+  envVar: string | null;
+  configKey: RootsKey;
   projectsSubdir: string;
   stripPrefix: string;
   /** Glob prefix for `~/<prefix>*` roots, or null when this provider has none. */
   homePrefix: string | null;
-  wslPrefix: string;
+  /**
+   * Under WSL: a glob prefix for `<Windows user>/<prefix>*` roots, or one fixed directory
+   * under each Windows user with the label its root gets.
+   */
+  wsl: { prefix: string } | { path: string; label: string };
+  /** Whether the default root is listed before it exists. */
+  listMissingDefault: boolean;
 }
 
 const CLAUDE_SPEC: ProviderSpec = {
@@ -246,7 +287,8 @@ const CLAUDE_SPEC: ProviderSpec = {
   projectsSubdir: "projects",
   stripPrefix: ".claude-",
   homePrefix: ".claude-",
-  wslPrefix: ".claude",
+  wsl: { prefix: ".claude" },
+  listMissingDefault: true,
 };
 
 const CODEX_SPEC: ProviderSpec = {
@@ -258,7 +300,22 @@ const CODEX_SPEC: ProviderSpec = {
   projectsSubdir: "sessions",
   stripPrefix: ".codex-",
   homePrefix: null,
-  wslPrefix: ".codex",
+  wsl: { prefix: ".codex" },
+  listMissingDefault: true,
+};
+
+const AGY_SPEC: ProviderSpec = {
+  provider: AGY_PROVIDER,
+  defaultName: ".gemini/antigravity-cli",
+  defaultLabel: AGY_ACCOUNT,
+  envVar: null,
+  configKey: "agy_roots",
+  projectsSubdir: "conversations",
+  stripPrefix: "",
+  homePrefix: null,
+  wsl: { path: ".gemini/antigravity-cli", label: `${AGY_ACCOUNT}-win` },
+  // Most users have no agy: an account that was never there would only clutter the views.
+  listMissingDefault: false,
 };
 
 function candidates(
@@ -276,7 +333,7 @@ function candidates(
       enabled: null,
     },
   ];
-  const envDir = env[spec.envVar];
+  const envDir = spec.envVar === null ? undefined : env[spec.envVar];
   if (envDir) {
     out.push({
       path: expandPath(envDir, home, platform),
@@ -298,8 +355,15 @@ function candidates(
       out.push({ path, source: "home", label: null, enabled: null });
     }
   }
-  for (const path of wslDirs(defaultWslUsersDir(options, platform), spec.wslPrefix, platform)) {
-    out.push({ path, source: "wsl", label: null, enabled: null });
+  const usersDir = defaultWslUsersDir(options, platform);
+  if ("prefix" in spec.wsl) {
+    for (const path of wslDirs(usersDir, spec.wsl.prefix, platform)) {
+      out.push({ path, source: "wsl", label: null, enabled: null });
+    }
+  } else {
+    for (const path of wslFixedDirs(usersDir, spec.wsl.path, platform)) {
+      out.push({ path, source: "wsl", label: spec.wsl.label, enabled: null });
+    }
   }
   return out;
 }
@@ -346,7 +410,8 @@ function discover(
   for (const candidate of candidates(spec, config, options, platform)) {
     const resolved = resolvePath(candidate.path, platform, fs);
     if (seen.has(resolved)) continue;
-    if (candidate.source !== "auto" && !isDir(candidate.path)) continue;
+    const optional = candidate.source !== "auto" || !spec.listMissingDefault;
+    if (optional && !isDir(candidate.path)) continue;
     seen.add(resolved);
     const name = basename(candidate.path, platform);
     const override = configured.get(resolved);
@@ -387,4 +452,23 @@ export function discoverCodexRoots(
   claudeRoots: readonly Root[] = discoverClaudeRoots(config, options),
 ): Root[] {
   return discover(CODEX_SPEC, config, options, [ALL_SCOPE, ...claudeRoots.map((r) => r.label)]);
+}
+
+/**
+ * Antigravity CLI account roots. Their labels are reserved against `all` and the labels of
+ * the Claude and Codex roots given.
+ */
+export function discoverAgyRoots(
+  config: Config,
+  options: DiscoverOptions,
+  others: readonly Root[],
+): Root[] {
+  return discover(AGY_SPEC, config, options, [ALL_SCOPE, ...others.map((r) => r.label)]);
+}
+
+/** Every provider's roots, enabled or not: Claude's, then Codex's, then agy's. */
+export function discoverRoots(config: Config, options: DiscoverOptions): Root[] {
+  const claude = discoverClaudeRoots(config, options);
+  const codex = discoverCodexRoots(config, options, claude);
+  return [...claude, ...codex, ...discoverAgyRoots(config, options, [...claude, ...codex])];
 }

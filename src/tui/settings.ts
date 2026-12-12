@@ -12,6 +12,7 @@ import {
   THEME_CHOICES,
   WINDOW_CHOICES,
 } from "../config.ts";
+import { rootsKey } from "../sources/roots.ts";
 import { entryFor, type KeyHelp, MOVE_KEYS, TEXT } from "./keys.ts";
 import type { RootInfo } from "./vm/types.ts";
 
@@ -206,7 +207,7 @@ export function filterZones(zones: readonly string[], filter: string): string[] 
  * discovery.
  */
 export function rootDisabled(config: Config, root: RootInfo): boolean {
-  const entries = root.provider === "claude" ? config.claude_roots : config.codex_roots;
+  const entries = config[rootsKey(root.provider)];
   return (
     config.disabled_roots.some((raw) => raw === root.path || root.disabledBy.includes(raw)) ||
     (root.configIndex !== null && entries[root.configIndex]?.enabled === false)
@@ -221,7 +222,7 @@ export function toggleEnabled(config: Config, root: RootInfo): Config {
   if (!rootDisabled(config, root)) {
     return { ...config, disabled_roots: [...config.disabled_roots, root.path] };
   }
-  const key = root.provider === "claude" ? "claude_roots" : "codex_roots";
+  const key = rootsKey(root.provider);
   const entries = config[key].map((e, i) => {
     if (i !== root.configIndex || e.enabled !== false) return e;
     const { enabled: _, ...rest } = e;
@@ -248,7 +249,7 @@ export function toggleHistoryOnly(config: Config, root: RootInfo): Config {
 
 /** Gives a root a configured label: its config entry's, or a new entry for its path. */
 export function renameRoot(config: Config, root: RootInfo, label: string): Config {
-  const key = root.provider === "claude" ? "claude_roots" : "codex_roots";
+  const key = rootsKey(root.provider);
   const entries =
     root.configIndex === null
       ? [...config[key], { path: root.path, label }]

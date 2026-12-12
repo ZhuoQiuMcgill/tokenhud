@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import type { Log } from "../ingest/pass.ts";
 import type { Root } from "../sources/roots.ts";
+import { agyActivityMtime, agyAskable, fetchAgyLimits } from "./agy.ts";
 import {
   type AccountStatus,
   type CacheUpdate,
@@ -14,6 +15,7 @@ import {
   updateLimitsCache,
 } from "./cache.ts";
 import {
+  AgyUnavailable,
   type Capture,
   CodexAppServerUnavailable,
   freshest,
@@ -58,6 +60,12 @@ import { type CodexSnapshots, NO_SNAPSHOTS } from "./snapshots.ts";
  *   that CODEX_HOME. That is where cc-usage ran the RPC; every other Codex home, including
  *   the Windows ones seen from WSL, relies on snapshots, as in cc-usage. An app-server that
  *   cannot work at all latches the RPC off for the life of the process.
+ * - **agy:** an account's limits come from its own CLI, `agy usage --json`, for a root that
+ *   is an OS user's own data dir (src/limits/agy.ts). Each call starts agy's whole language
+ *   server, so an agy account is fetched every 15 minutes, and at most once per 5 minutes
+ *   on demand. Its login is in the OS keyring, with no file to watch: an account found
+ *   signed out is checked again daily, or once a conversation starts in its data dir. An
+ *   agy that is missing or cannot start latches that root off for the life of the process.
  * - **Never blank:** a failure keeps the last-good capture and records the error; readers
  *   show the capture's age.
  * - **Across processes:** fetch state lives in limits.json beside the captures, and an
@@ -90,6 +98,9 @@ import { type CodexSnapshots, NO_SNAPSHOTS } from "./snapshots.ts";
 export interface LimitsTiming {
   intervalMs: number;
   claudeMinGapMs: number;
+  /** An agy account's cadence, and the least time between two fetches of it. */
+  agyIntervalMs: number;
+  agyMinGapMs: number;
   backoffMinMs: number;
   backoffMaxMs: number;
   recheckMs: number;
@@ -102,6 +113,8 @@ export interface LimitsTiming {
 export const DEFAULT_LIMITS_TIMING: LimitsTiming = {
   intervalMs: 5 * 60_000,
   claudeMinGapMs: 30_000,
+  agyIntervalMs: 15 * 60_000,
+  agyMinGapMs: 5 * 60_000,
   backoffMinMs: 30_000,
   backoffMaxMs: 30 * 60_000,
   recheckMs: 24 * 3_600_000,
@@ -141,6 +154,7 @@ export interface LimitsServiceOptions {
   /** Fetchers get the service's signal, aborted by `stop()`. */
   fetchClaude?: (root: Root, signal: AbortSignal) => Promise<Capture>;
   fetchCodex?: (root: Root, signal: AbortSignal) => Promise<Capture>;
+  fetchAgy?: (root: Root, signal: AbortSignal) => Promise<Capture>;
   credentialsMtime?: (root: Root) => number | null;
   /** Manual account links (config `same_account`, `separate_accounts`), read every round. */
   links?: () => ManualLinks;
@@ -210,6 +224,7 @@ function errorMessage(error: unknown): string {
 export function failover(failure: unknown): "next" | "hold" {
   if (failure instanceof SignedOut) return "next";
   if (failure instanceof CodexAppServerUnavailable) return "hold";
+  if (failure instanceof AgyUnavailable) return "hold";
   const message = typeof failure === "string" ? failure : errorMessage(failure);
   return /\bHTTP (40[13]|5\d\d)\b|credential|sign-in|signed in|OAuth/i.test(message)
     ? "next"
@@ -262,6 +277,8 @@ export class LimitsService {
   readonly #inflight = new Map<string, Promise<RefreshOutcome[]>>();
   /** Set once the app-server proved it can never work in this process. */
   #codexLatch: string | null = null;
+  /** agy roots (by identity) whose agy proved it can never report usage in this process. */
+  readonly #agyLatch = new Set<string>();
   #timer: ReturnType<typeof setTimeout> | null = null;
   #round: Promise<void> | null = null;
   #stopped = false;
@@ -448,7 +465,19 @@ export class LimitsService {
   #fetchable(root: Root, status: AccountStatus | undefined): boolean {
     if (root.historyOnly) return false;
     if (status?.history_only === "detected") return false;
+    return this.#asks(root);
+  }
+
+  /** Whether this root's provider can be asked for its limits at all, in this process. */
+  #asks(root: Root): boolean {
+    if (root.provider === "agy") return agyAskable(root) && !this.#agyLatch.has(root.identity);
     return root.provider === "claude" || (this.#codexLatch === null && this.#usesRpc(root));
+  }
+
+  /** The least time between two fetches of one account: Claude's 30 s, agy's 5 minutes. */
+  #minGap(root: Root): number {
+    if (root.provider === "claude") return this.#timing.claudeMinGapMs;
+    return root.provider === "agy" ? this.#timing.agyMinGapMs : 0;
   }
 
   /**
@@ -491,8 +520,8 @@ export class LimitsService {
     if (first === undefined) return null;
     let at = status(first.identity)?.next_at ?? null;
     const last = status(first.identity)?.last_attempt_at ?? null;
-    if (unit.members.length > 1 && first.provider === "claude" && last !== null) {
-      const gapEnd = last + this.#timing.claudeMinGapMs;
+    if (unit.members.length > 1 && this.#minGap(first) > 0 && last !== null) {
+      const gapEnd = last + this.#minGap(first);
       const verify = this.#verifiers(unit, first, reads, this.#changed(unit, reads));
       if (gapEnd > this.#now() && verify.length > 0) at = Math.min(at ?? gapEnd, gapEnd);
     }
@@ -505,9 +534,13 @@ export class LimitsService {
     return root.provider === "codex" && root.source === "auto" && existsSync(root.path);
   }
 
-  /** The mtime of the account's credential file (Claude's, or Codex's auth.json). */
+  /**
+   * The mtime of the account's credential file (Claude's, or Codex's auth.json); for agy,
+   * which has none, of what a signed-in account changes (`agyActivityMtime`).
+   */
   #credMtime(root: Root): number | null {
     if (this.#o.credentialsMtime) return this.#o.credentialsMtime(root);
+    if (root.provider === "agy") return agyActivityMtime(root.path);
     return root.provider === "claude" ? credentialsMtime(root.path) : codexAuthMtime(root.path);
   }
 
@@ -621,11 +654,7 @@ export class LimitsService {
   #mayStandIn(root: Root, status: AccountStatus): boolean {
     const now = this.#now();
     if (status.errors > 0 && status.next_at !== null && now < status.next_at) return false;
-    return !(
-      root.provider === "claude" &&
-      status.last_attempt_at !== null &&
-      now - status.last_attempt_at < this.#timing.claudeMinGapMs
-    );
+    return !(status.last_attempt_at !== null && now - status.last_attempt_at < this.#minGap(root));
   }
 
   /**
@@ -870,9 +899,7 @@ export class LimitsService {
 
   #due(root: Root, status: AccountStatus, current: Capture | null, mode: Mode): boolean {
     const now = this.#now();
-    if (root.provider === "codex" && (this.#codexLatch !== null || !this.#usesRpc(root))) {
-      return false;
-    }
+    if (root.provider !== "claude" && !this.#asks(root)) return false;
     if (status.history_only === "detected") {
       const recheck =
         now - (status.checked_at ?? 0) >= this.#timing.recheckMs ||
@@ -887,8 +914,8 @@ export class LimitsService {
       if (age <= mode.maxAgeMs) return false;
       if (status.errors > 0 && status.next_at !== null && now < status.next_at) return false;
     }
-    if (root.provider === "claude" && status.last_attempt_at !== null) {
-      if (now - status.last_attempt_at < this.#timing.claudeMinGapMs) return false;
+    if (status.last_attempt_at !== null) {
+      if (now - status.last_attempt_at < this.#minGap(root)) return false;
     }
     return true;
   }
@@ -896,17 +923,15 @@ export class LimitsService {
   async #fetch(root: Root): Promise<Attempt> {
     const signal = this.#abort.signal;
     try {
-      const capture =
-        root.provider === "claude"
-          ? await (
-              this.#o.fetchClaude ??
-              ((r: Root, s: AbortSignal) => fetchClaudeLimits(r, { signal: s }))
-            )(root, signal)
-          : await (
-              this.#o.fetchCodex ??
-              ((r: Root, s: AbortSignal) => fetchCodexLimits({ codexHome: r.path, signal: s }))
-            )(root, signal);
-      return { capture, error: null };
+      const fetchers = {
+        claude:
+          this.#o.fetchClaude ?? ((r: Root, s: AbortSignal) => fetchClaudeLimits(r, { signal: s })),
+        codex:
+          this.#o.fetchCodex ??
+          ((r: Root, s: AbortSignal) => fetchCodexLimits({ codexHome: r.path, signal: s })),
+        agy: this.#o.fetchAgy ?? ((r: Root, s: AbortSignal) => fetchAgyLimits(r, { signal: s })),
+      };
+      return { capture: await fetchers[root.provider](root, signal), error: null };
     } catch (error) {
       return { capture: null, error };
     }
@@ -922,7 +947,8 @@ export class LimitsService {
         ...initialStatus(),
         cred_mtime: credMtime,
         last_attempt_at: now,
-        next_at: now + this.#timing.intervalMs,
+        next_at:
+          now + (root.provider === "agy" ? this.#timing.agyIntervalMs : this.#timing.intervalMs),
       };
     }
     const message = errorMessage(attempt.error);
@@ -940,6 +966,17 @@ export class LimitsService {
         last_error: message,
         last_attempt_at: now,
         next_at: now + this.#timing.recheckMs,
+      };
+    }
+    if (attempt.error instanceof AgyUnavailable) {
+      this.#agyLatch.add(root.identity);
+      this.#log("warn", `limits: ${root.label}: ${message}; not asking agy again`);
+      return {
+        ...status,
+        cred_mtime: credMtime,
+        errors: status.errors + 1,
+        last_error: message,
+        last_attempt_at: now,
       };
     }
     if (attempt.error instanceof CodexAppServerUnavailable) {

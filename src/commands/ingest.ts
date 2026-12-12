@@ -9,7 +9,7 @@ import type { ChangedEvent, PassReport, RootStats } from "../ingest/pass.ts";
 import { ccUsageLimitsPath } from "../limits/cache.ts";
 import { Limits, manualLinks } from "../limits/index.ts";
 import { storePath } from "../paths.ts";
-import { discoverClaudeRoots, discoverCodexRoots } from "../sources/roots.ts";
+import { discoverRoots } from "../sources/roots.ts";
 import { StoreError } from "../store/errors.ts";
 
 // `tokenhud ingest`: a developer command, deliberately left out of --help. It runs the
@@ -217,10 +217,7 @@ async function watchMode(options: WorkerOptions, stats: boolean): Promise<number
       ? null
       : new Limits({
           limitsPath: options.limits.limitsPath,
-          roots: () => {
-            const claude = discoverClaudeRoots(options.config, options.discover);
-            return [...claude, ...discoverCodexRoots(options.config, options.discover, claude)];
-          },
+          roots: () => discoverRoots(options.config, options.discover),
           db: null,
           spend: null,
           links: () => manualLinks(options.config),
