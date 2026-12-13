@@ -8,6 +8,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-13
+
 ### Fixed
 
 - **Windows: a terminal window no longer flashes up every 15 minutes.** Each
