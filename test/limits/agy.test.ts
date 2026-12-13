@@ -312,8 +312,51 @@ describe("fetching", () => {
     expect(runs[0]).toMatchObject({
       argv: ["/fake/agy", "usage", "--json"],
       cwd: root.path,
-      env: { PATH: "/bin" },
     });
+    expect(runs[0]?.env).toEqual({ PATH: "/bin", AGY_CLI_DISABLE_AUTO_UPDATE: "true" });
+  });
+
+  test("agy's own update check is off, whatever the environment says", async () => {
+    runs.length = 0;
+    await fetchAgyLimits(root, {
+      ...reply(0, JSON.stringify(usage())),
+      env: { PATH: "/bin", AGY_CLI_DISABLE_AUTO_UPDATE: "false" },
+    });
+    expect(runs[0]?.env.AGY_CLI_DISABLE_AUTO_UPDATE).toBe("true");
+  });
+
+  test("the Windows agy started from WSL: WSLENV carries the switch across", async () => {
+    const windowsAgy = "/mnt/c/Users/someone/AppData/Local/agy/bin/agy.exe";
+    const envOf = async (
+      executable: string,
+      platform: NodeJS.Platform,
+      env: Record<string, string>,
+    ) => {
+      runs.length = 0;
+      await fetchAgyLimits(root, {
+        ...reply(0, JSON.stringify(usage())),
+        executable,
+        platform,
+        env,
+      });
+      return runs[0]?.env;
+    };
+    expect(await envOf(windowsAgy, "linux", { PATH: "/bin" })).toEqual({
+      PATH: "/bin",
+      AGY_CLI_DISABLE_AUTO_UPDATE: "true",
+      WSLENV: "AGY_CLI_DISABLE_AUTO_UPDATE/w",
+    });
+    // What the list already names stays; an entry of the switch's own is replaced.
+    const listed = await envOf(windowsAgy, "linux", {
+      PATH: "/bin",
+      WSLENV: "EDITOR:AGY_CLI_DISABLE_AUTO_UPDATE/u:HOME_DIR/p:",
+    });
+    expect(listed?.WSLENV).toBe("EDITOR:HOME_DIR/p:AGY_CLI_DISABLE_AUTO_UPDATE/w");
+    // A native agy reads its environment as it is: nothing for WSL to carry.
+    expect(await envOf("/fake/agy", "linux", { PATH: "/bin" })).not.toHaveProperty("WSLENV");
+    expect(await envOf("C:\\bin\\agy.exe", "win32", { PATH: "C:\\bin" })).not.toHaveProperty(
+      "WSLENV",
+    );
   });
 
   test("no agy, or one that cannot start: unavailable, which holds the account back", async () => {

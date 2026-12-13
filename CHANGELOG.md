@@ -8,6 +8,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: a terminal window no longer flashes up every 15 minutes.** Each
+  `agy usage --json` that tokenhud ran also started `agy`'s own update check, which opens
+  a console window of its own: on Windows a terminal window took the keyboard for about a
+  second, from whatever was being typed. tokenhud's runs now set
+  `AGY_CLI_DISABLE_AUTO_UPDATE=true`, and under WSL name it in `WSLENV` so that the Windows
+  `agy` sees it; `agy` run by hand still updates itself.
+
 ## [0.1.9] - 2026-12-12
 
 ### Added
