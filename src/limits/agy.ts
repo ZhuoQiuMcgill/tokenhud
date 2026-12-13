@@ -15,9 +15,16 @@ import { findOnPath, RefusedClient, refuseRealClient } from "./clients.ts";
  * group's 5-hour and weekly window (what is left of it, and when it resets). agy signs in
  * by itself, with a login it keeps in the OS keyring; tokenhud never touches it.
  *
- * `agy usage` is not light: it starts agy's whole language server (about 3 s), refreshes
- * its login and starts its updater's check. So an agy account is asked less often than the
- * others (src/limits/service.ts).
+ * `agy usage` is not light: it starts agy's whole language server (about 3 s) and refreshes
+ * its login. So an agy account is asked less often than the others (src/limits/service.ts).
+ *
+ * agy also checks for its own update once its last check is 15 minutes old, in a process of
+ * its own with a console of its own: on Windows that is a terminal window that opens over
+ * whatever the person is doing and takes the keyboard from it, for about a second. Asked
+ * every 15 minutes, agy would do that on every ask, so tokenhud's runs turn the updater off
+ * (AGY_CLI_DISABLE_AUTO_UPDATE, which agy 1.5.30 reads as "true"); agy run by the person
+ * still updates itself. WSL hands a Windows program only the variables that WSLENV names,
+ * so for the Windows agy started from WSL the variable is named there too.
  *
  * agy has one data dir per OS user and no way to point it elsewhere, so only a root that is
  * some user's own data dir can be asked: the default one, and under WSL a Windows user's,
@@ -35,6 +42,8 @@ const OUTPUT_LIMIT = 1024 * 1024;
 /** How agy words a missing login; from the strings of agy 1.5.29. */
 const SIGNED_OUT_TEXT = /not (logged|signed) in|unauthenticated|please sign in|agy login/i;
 const WINDOWS_DRIVE = /^\/mnt\/[a-z]\//i;
+/** Turns off agy's update check; agy 1.5.30 takes "true" and ignores "1". */
+const NO_UPDATE = "AGY_CLI_DISABLE_AUTO_UPDATE";
 
 export interface AgyRun {
   argv: string[];
@@ -59,6 +68,8 @@ export interface AgyFetchOptions {
   executable?: string | null;
   run?: AgyRunner;
   env?: Readonly<Record<string, string | undefined>>;
+  /** Where tokenhud runs; this process's platform when absent. */
+  platform?: NodeJS.Platform;
   /** Epoch ms. */
   now?: () => number;
   /** Aborting kills agy and ends the fetch at once. */
@@ -112,6 +123,17 @@ export function agyActivityMtime(dataDir: string): number | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * `list` (a WSLENV value: names separated by colons, each with optional /flags) with `name`
+ * passed from WSL to Windows programs, whatever the list said of it before.
+ */
+function wslEnvWith(list: string | undefined, name: string): string {
+  const others = (list ?? "").split(":").filter((entry) => {
+    return entry !== "" && entry.split("/")[0] !== name;
+  });
+  return [...others, `${name}/w`].join(":");
 }
 
 /** Reads a stream into text, up to `OUTPUT_LIMIT`, until it ends or is cancelled. */
@@ -184,6 +206,11 @@ export async function fetchAgyLimits(
   for (const [name, value] of Object.entries(options.env ?? process.env)) {
     if (value !== undefined) env[name] = value;
   }
+  // No update check from tokenhud's runs: its window would take the keyboard (see above).
+  env[NO_UPDATE] = "true";
+  const windowsFromWsl =
+    (options.platform ?? process.platform) !== "win32" && /\.exe$/i.test(executable);
+  if (windowsFromWsl) env.WSLENV = wslEnvWith(env.WSLENV, NO_UPDATE);
   let output: AgyOutput;
   try {
     output = await (options.run ?? defaultRun)({
