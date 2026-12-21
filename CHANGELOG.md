@@ -8,6 +8,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-21
+
 ### Added
 
 - **Prices for Claude Opus 5.6 and Claude Sonnet 5.6**, from Anthropic's pricing page of
