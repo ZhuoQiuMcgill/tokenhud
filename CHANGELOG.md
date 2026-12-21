@@ -8,6 +8,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see
 
 ## [Unreleased]
 
+### Added
+
+- **Prices for Claude Opus 5.6 and Claude Sonnet 5.6**, from Anthropic's pricing page of
+  2026-12-21. Their usage no longer shows as `unpriced`.
+  - Opus 5.6: $4/$20 per million tokens, cache hits $0.20 (0.05x), fast $8/$40.
+  - Sonnet 5.6: $2/$10, cache hits $0.10 (0.05x).
+
 ## [0.1.10] - 2026-12-13
 
 ### Fixed
