@@ -193,6 +193,34 @@ describe("Claude fast cards", () => {
   });
 });
 
+describe("Claude cards of 2026-12-21", () => {
+  const t = at("2026-12-21T23:00:00Z");
+  const usd = (model: string, tokens: Partial<TokenCounts>, tier: Tier = "standard") =>
+    computeCost({ input: 0, output: 0, ...NO_CACHE, ...tokens }, table.rates(model, tier, t));
+
+  test("Opus 5.6: $4/$20, cache hits $0.20 (0.05x), writes $5 and $8, fast $8/$40", () => {
+    const model = "claude-opus-5-6";
+    expect(table.rates(model, "standard", t)).toEqual({ input: 4, output: 20, cache_read: 0.2 });
+    expect(table.rates(`${model}[1m]`, "standard", t)).toBe(table.rates(model, "standard", t));
+    expect(usd(model, { input: 1_000_000, output: 1_000_000 })).toBe(24);
+    expect(usd(model, { cacheRead: 1_000_000 })).toBe(0.2);
+    expect(usd(model, { cacheCreation: 1_000_000, ephemeral5m: 1_000_000 })).toBe(5);
+    expect(usd(model, { cacheCreation: 1_000_000, ephemeral1h: 1_000_000 })).toBe(8);
+    expect(table.rates(model, "fast", t)).toEqual({ input: 8, output: 40, cache_read: 0.4 });
+    expect(table.hasLongContext(model)).toBe(false);
+  });
+
+  test("Sonnet 5.6: $2/$10, cache hits $0.10 (0.05x), writes $2.50 and $4, no fast mode", () => {
+    const model = "claude-sonnet-5-6";
+    expect(table.rates(model, "standard", t)).toEqual({ input: 2, output: 10, cache_read: 0.1 });
+    expect(usd(model, { input: 1_000_000, output: 1_000_000 })).toBe(12);
+    expect(usd(model, { cacheRead: 1_000_000 })).toBe(0.1);
+    expect(usd(model, { cacheCreation: 1_000_000, ephemeral5m: 1_000_000 })).toBe(2.5);
+    expect(usd(model, { cacheCreation: 1_000_000, ephemeral1h: 1_000_000 })).toBe(4);
+    expect(table.rates(model, "fast", t)).toBe("unpriced-tier");
+  });
+});
+
 describe("Claude cards of 2026-11-09", () => {
   const t = at("2026-11-09T23:00:00Z");
   const usd = (model: string, tokens: Partial<TokenCounts>, tier: Tier = "standard") =>

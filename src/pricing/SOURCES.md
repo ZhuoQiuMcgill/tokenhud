@@ -6,8 +6,9 @@ below, or from captures of them.
 
 | Provider | Page | Checked |
 | --- | --- | --- |
-| Anthropic | https://platform.claude.com/docs/en/about-claude/pricing.md | 2026-11-09 (capture `anthropic_20261109222005.md`; before it, `anthropic_20261001172026.md`) |
-| Anthropic release notes | https://platform.claude.com/docs/en/release-notes/overview.md | 2026-11-09 (capture `anthropic-release-notes_20261109222551.md`) |
+| Anthropic | https://platform.claude.com/docs/en/about-claude/pricing.md | 2026-12-21 (capture `anthropic_20261221223743.md`; before it, `anthropic_20261109222005.md` and `anthropic_20261001172026.md`) |
+| Anthropic release notes | https://platform.claude.com/docs/en/release-notes/overview.md | 2026-12-21 (capture `anthropic-release-notes_20261221223743.md`; before it, `anthropic-release-notes_20261109222551.md`) |
+| Anthropic fast mode | https://platform.claude.com/docs/en/build-with-claude/fast-mode.md | 2026-12-21 (capture `anthropic-fast-mode_20261221223813.md`), for which platforms have it |
 | Google | https://ai.google.dev/gemini-api/docs/pricing.md.txt | 2026-12-12 (capture `google_20261212062538.md`) |
 | Google Cloud | https://cloud.google.com/vertex-ai/generative-ai/pricing | 2026-12-12 (capture `vertex_20261212062538.md`), a cross-check only |
 | OpenAI | https://developers.openai.com/api/docs/pricing.md | 2026-12-12 (capture `live_20261212062538.md`; before it, `live_20261118235800.md` and `live_20261001172025.md`) |
@@ -19,12 +20,13 @@ never committed. A capture's file name carries its time in UTC (`YYYYMMDDhhmmss`
 ## Anthropic
 
 The standard cards started as cc-usage v2.6.1's table. Every row matches the live "Model
-pricing" table of 2026-11-09:
+pricing" table of 2026-12-21:
 - Fable 5.2 and Mythos 5.2 at $8/$40 with $0.20 cache hits (0.025x);
 - Fable 5.1 and Mythos 5.1 at $10/$50 with $0.25 cache hits (0.025x);
 - Fable 5 and Mythos 5 at $10/$50;
-- Opus 5.5 at $4/$20 with $0.20 cache hits (0.05x);
+- Opus 5.6 and Opus 5.5 at $4/$20 with $0.20 cache hits (0.05x);
 - Opus 5, 4.8, 4.7, 4.6 and 4.5 at $5/$25;
+- Sonnet 5.6 at $2/$10 with $0.10 cache hits (0.05x);
 - Sonnet 5.5 at $2/$10 with $0.10 cache hits (0.05x) since 2026-10-07 (see "Dated
   boundaries" below), and Sonnet 5 at $2/$10;
 - Sonnet 4.6 and 4.5 at $3/$15;
@@ -34,10 +36,12 @@ pricing" table of 2026-11-09:
 The other cache rates follow the page's multipliers: 5m writes 1.25x, 1h writes 2x and cache
 hits 0.1x, unless stated. The page's footnotes: "Cache hits and refreshes on Claude Fable
 5.2, Claude Mythos 5.2, Claude Fable 5.1, and Claude Mythos 5.1 are priced at 0.025x the
-base input price", and "on Claude Opus 5.5 and Claude Sonnet 5.5 are priced at 0.05x".
+base input price", and "on Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, and Claude
+Sonnet 5.5 are priced at 0.05x the base input price".
 
-Fable 5.2 and Mythos 5.2 launched on 2026-11-09 and Haiku 5.5 on 2026-10-07 (release notes,
-under those dates). Each has one card, which applies for all time.
+Opus 5.6 and Sonnet 5.6 launched on 2026-12-21, Fable 5.2 and Mythos 5.2 on 2026-11-09 and
+Haiku 5.5 on 2026-10-07 (release notes, under those dates). Each has one card, which applies
+for all time.
 
 The page's footnote 3 says the Sonnet 5 introductory price of $2/$10 "is now the standard
 price" and that the planned rise to $3/$15 on 2026-09-01 "will not occur".
@@ -69,17 +73,27 @@ and cache reads only, cc-usage's rule, which the OpenAI cards keep (Codex report
 writes, so it makes no difference there).
 
 The same section says every other Claude model 4.6 and later has "the full 1M token
-context window at standard pricing", so no other Claude card has a threshold.
+context window" at "standard pricing", so no other Claude card has a threshold.
 
 **Fast mode.** These cards come from the "Fast mode pricing" table: Fable 5.2 and Mythos 5.2
-at $16/$80, Opus 5.5 at $8/$40, and Opus 5 and Opus 4.8 at $10/$50. The page says "Prompt
-caching multipliers apply on top of fast mode pricing" and that "Fast mode pricing applies
-across the full context window". So fast cards state only input and output, and `table.ts`
-derives the cache rates:
+at $16/$80, Opus 5.6 and Opus 5.5 at $8/$40, and Opus 5 at $10/$50. Opus 4.8's $10/$50 is
+from the 2026-11-09 page (see below). The page says prompt caching multipliers "apply on top
+of fast mode prices", and that the prices "apply across the full context window". So fast
+cards state only input and output, and `table.ts` derives the cache rates:
 
 - cache read = fast input × (standard cache read ÷ standard input): $0.40 on Fable 5.2 and
-  Mythos 5.2 (0.025x), $0.40 on Opus 5.5 (0.05x), $1.00 on Opus 5 and 4.8 (0.1x);
+  Mythos 5.2 (0.025x), $0.40 on Opus 5.6 and 5.5 (0.05x), $1.00 on Opus 5 and 4.8 (0.1x);
 - writes = 1.25x (5m) and 2x (1h) of the fast input.
+
+**Opus 5.6's fast mode is not on the Claude API.** The page: "For Claude Opus 5.6, these prices
+apply on Claude Models on Google Cloud (Anthropic managed)"; on the Google managed one,
+"Google Cloud sets fast mode prices". A transcript doesn't say which platform served a
+request, so a fast record is priced at the one price Anthropic lists. Sonnet 5.6 has no fast
+mode, so no fast card.
+
+**Opus 4.8's fast mode was removed on 2026-11-30** (release notes: requests "with `speed:
+"fast"` now return an error"), and its row is gone from the page. Its fast card stays, for the
+requests made before that.
 
 The 2026-10-01 page also said: "Fast mode is not available on Claude Opus 4.7 (requests with
 `speed: "fast"` return an error) or Claude Opus 4.6 (requests run at standard speed and are
@@ -92,8 +106,8 @@ standard rates, and do not return an error."
 - **Opus 4.7** and every other Claude model have no fast card. A fast record for them is
   `unpriced-tier`.
 
-Fast cards need no long-context fields: "Fast mode pricing applies across the full context
-window", and Haiku 5.5, the one Claude model with a threshold, has no fast mode.
+Fast cards need no long-context fields: fast prices "apply across the full context window",
+and Haiku 5.5, the one Claude model with a threshold, has no fast mode.
 
 ## Google
 
